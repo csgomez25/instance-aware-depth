@@ -1,1 +1,187 @@
-% references for the report
+% ---------- monocular depth ----------
+@inproceedings{eigen2014depth,
+  title     = {Depth Map Prediction from a Single Image using a Multi-Scale Deep Network},
+  author    = {Eigen, David and Puhrsch, Christian and Fergus, Rob},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2014}
+}
+@article{ranftl2020midas,
+  title   = {Towards Robust Monocular Depth Estimation: Mixing Datasets for Zero-Shot Cross-Dataset Transfer},
+  author  = {Ranftl, Ren{\'e} and Lasinger, Katrin and Hafner, David and Schindler, Konrad and Koltun, Vladlen},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)},
+  year    = {2022},
+  volume  = {44},
+  number  = {3},
+  pages   = {1623--1637}
+}
+@inproceedings{ranftl2021dpt,
+  title     = {Vision Transformers for Dense Prediction},
+  author    = {Ranftl, Ren{\'e} and Bochkovskiy, Alexey and Koltun, Vladlen},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2021}
+}
+@article{bhat2023zoedepth,
+  title   = {{ZoeDepth}: Zero-shot Transfer by Combining Relative and Metric Depth},
+  author  = {Bhat, Shariq Farooq and Birkl, Reiner and Wofk, Diana and Wonka, Peter and M{\"u}ller, Matthias},
+  journal = {arXiv preprint arXiv:2302.12288},
+  year    = {2023}
+}
+@inproceedings{yin2023metric3d,
+  title     = {{Metric3D}: Towards Zero-shot Metric {3D} Prediction from a Single Image},
+  author    = {Yin, Wei and Zhang, Chi and Chen, Hao and Cai, Zhipeng and Yu, Gang and Wang, Kaixuan and Chen, Xiaozhi and Shen, Chunhua},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2023}
+}
+@inproceedings{yang2024depth,
+  title     = {Depth Anything: Unleashing the Power of Large-Scale Unlabeled Data},
+  author    = {Yang, Lihe and Kang, Bingyi and Huang, Zilong and Xu, Xiaogang and Feng, Jiashi and Zhao, Hengshuang},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2024}
+}
+@inproceedings{yang2024depthv2,
+  title     = {Depth Anything {V2}},
+  author    = {Yang, Lihe and Kang, Bingyi and Huang, Zilong and Zhao, Zhen and Xu, Xiaogang and Feng, Jiashi and Zhao, Hengshuang},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024}
+}
+@inproceedings{bochkovskii2025depthpro,
+  title     = {Depth Pro: Sharp Monocular Metric Depth in Less Than a Second},
+  author    = {Bochkovskii, Aleksei and Delaunoy, Ama{\"e}l and Germain, Hugo and Santos, Marcel and Zhou, Yichao and Richter, Stephan R. and Koltun, Vladlen},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+@article{oquab2024dinov2,
+  title   = {{DINOv2}: Learning Robust Visual Features without Supervision},
+  author  = {Oquab, Maxime and Darcet, Timoth{\'e}e and Moutakanni, Th{\'e}o and Vo, Huy and Szafraniec, Marc and Khalidov, Vasil and others},
+  journal = {Transactions on Machine Learning Research (TMLR)},
+  year    = {2024}
+}
+@inproceedings{ramamonjisoa2020predicting,
+  title     = {Predicting Sharp and Accurate Occlusion Boundaries in Monocular Depth Estimation Using Displacement Fields},
+  author    = {Ramamonjisoa, Michael and Du, Yuming and Lepetit, Vincent},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2020}
+}
+@inproceedings{ramamonjisoa2019sharpnet,
+  title     = {{SharpNet}: Fast and Accurate Recovery of Occluding Contours in Monocular Depth Estimation},
+  author    = {Ramamonjisoa, Michael and Lepetit, Vincent},
+  booktitle = {IEEE/CVF International Conference on Computer Vision Workshops (ICCVW)},
+  year      = {2019}
+}
+@inproceedings{roberts2021hypersim,
+  title     = {Hypersim: A Photorealistic Synthetic Dataset for Holistic Indoor Scene Understanding},
+  author    = {Roberts, Mike and Ramapuram, Jason and Ranjan, Anurag and Kumar, Atulit and Bautista, Miguel Angel and Paczan, Nathan and Webb, Russ and Susskind, Joshua M.},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2021}
+}
+
+% ---------- datasets ----------
+@inproceedings{silberman2012nyu,
+  title     = {Indoor Segmentation and Support Inference from {RGBD} Images},
+  author    = {Silberman, Nathan and Hoiem, Derek and Kohli, Pushmeet and Fergus, Rob},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year      = {2012}
+}
+@inproceedings{koch2018ibims,
+  title     = {Evaluation of {CNN}-based Single-Image Depth Estimation Methods},
+  author    = {Koch, Tobias and Liebel, Lukas and Fraundorfer, Friedrich and K{\"o}rner, Marco},
+  booktitle = {European Conference on Computer Vision Workshops (ECCVW)},
+  year      = {2018}
+}
+@article{vasiljevic2019diode,
+  title   = {{DIODE}: A Dense Indoor and Outdoor {DE}pth Dataset},
+  author  = {Vasiljevic, Igor and Kolkin, Nick and Zhang, Shanyi and Luo, Ruotian and Wang, Haochen and Dai, Falcon Z. and Daniele, Andrea F. and Mostajabi, Mohammadreza and Basart, Steven and Walter, Matthew R. and Shakhnarovich, Gregory},
+  journal = {arXiv preprint arXiv:1908.00463},
+  year    = {2019}
+}
+@inproceedings{sturm2012tum,
+  title     = {A Benchmark for the Evaluation of {RGB-D} {SLAM} Systems},
+  author    = {Sturm, J{\"u}rgen and Engelhard, Nikolas and Endres, Felix and Burgard, Wolfram and Cremers, Daniel},
+  booktitle = {IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  year      = {2012}
+}
+
+% ---------- segmentation, training ----------
+@inproceedings{he2017maskrcnn,
+  title     = {Mask {R-CNN}},
+  author    = {He, Kaiming and Gkioxari, Georgia and Doll{\'a}r, Piotr and Girshick, Ross},
+  booktitle = {IEEE International Conference on Computer Vision (ICCV)},
+  year      = {2017}
+}
+@misc{jocher2024yolo11,
+  title  = {Ultralytics {YOLO11}},
+  author = {Jocher, Glenn and Qiu, Jing},
+  year   = {2024},
+  note   = {\url{https://github.com/ultralytics/ultralytics}}
+}
+@inproceedings{loshchilov2019adamw,
+  title     = {Decoupled Weight Decay Regularization},
+  author    = {Loshchilov, Ilya and Hutter, Frank},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2019}
+}
+@inproceedings{wortsman2022wiseft,
+  title     = {Robust Fine-Tuning of Zero-Shot Models},
+  author    = {Wortsman, Mitchell and Ilharco, Gabriel and Kim, Jong Wook and Li, Mike and Kornblith, Simon and Roelofs, Rebecca and Lopes, Raphael Gontijo and Hajishirzi, Hannaneh and Farhadi, Ali and Namkoong, Hongseok and Schmidt, Ludwig},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2022}
+}
+@article{wilcoxon1945,
+  title   = {Individual Comparisons by Ranking Methods},
+  author  = {Wilcoxon, Frank},
+  journal = {Biometrics Bulletin},
+  volume  = {1},
+  number  = {6},
+  pages   = {80--83},
+  year    = {1945}
+}
+
+% ---------- tracking and re-identification ----------
+@inproceedings{wojke2017deepsort,
+  title     = {Simple Online and Realtime Tracking with a Deep Association Metric},
+  author    = {Wojke, Nicolai and Bewley, Alex and Paulus, Dietrich},
+  booktitle = {IEEE International Conference on Image Processing (ICIP)},
+  year      = {2017}
+}
+@inproceedings{zhang2022bytetrack,
+  title     = {{ByteTrack}: Multi-Object Tracking by Associating Every Detection Box},
+  author    = {Zhang, Yifu and Sun, Peize and Jiang, Yi and Yu, Dongdong and Weng, Fucheng and Yuan, Zehuan and Luo, Ping and Liu, Wenyu and Wang, Xinggang},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year      = {2022}
+}
+@article{aharon2022botsort,
+  title   = {{BoT-SORT}: Robust Associations Multi-Pedestrian Tracking},
+  author  = {Aharon, Nir and Orfaig, Roy and Bobrovsky, Ben-Zion},
+  journal = {arXiv preprint arXiv:2206.14651},
+  year    = {2022}
+}
+@article{du2023strongsort,
+  title   = {{StrongSORT}: Make {DeepSORT} Great Again},
+  author  = {Du, Yunhao and Zhao, Zhicheng and Song, Yang and Zhao, Yanyun and Su, Fei and Gong, Tao and Meng, Hongying},
+  journal = {IEEE Transactions on Multimedia},
+  year    = {2023}
+}
+@inproceedings{zhou2019osnet,
+  title     = {Omni-Scale Feature Learning for Person Re-Identification},
+  author    = {Zhou, Kaiyang and Yang, Yongxin and Cavallaro, Andrea and Xiang, Tao},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2019}
+}
+@inproceedings{wei2018msmt17,
+  title     = {Person Transfer {GAN} to Bridge Domain Gap for Person Re-Identification},
+  author    = {Wei, Longhui and Zhang, Shiliang and Gao, Wen and Tian, Qi},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2018}
+}
+@inproceedings{ristani2016idf1,
+  title     = {Performance Measures and a Data Set for Multi-Target, Multi-Camera Tracking},
+  author    = {Ristani, Ergys and Solera, Francesco and Zou, Roger and Cucchiara, Rita and Tomasi, Carlo},
+  booktitle = {European Conference on Computer Vision Workshops (ECCVW)},
+  year      = {2016}
+}
+@misc{brostrom2024boxmot,
+  title  = {{BoxMOT}: Pluggable {SOTA} Multi-Object Tracking Modules},
+  author = {Brostr{\"o}m, Mikel},
+  year   = {2024},
+  note   = {\url{https://github.com/mikel-brostrom/boxmot}}
+}
