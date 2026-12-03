@@ -1,10 +1,10 @@
 """WiSE-FT table: zero-shot -> fine-tuned weight blends for the control and the method, 3 seeds each.
 
-    python wise_table.py        # after runs/wise_queue.sh
+    python wise_table.py        # after scripts/experiments/wise_queue.sh
 
 alpha 0 is the zero-shot model, alpha 1 the H7 last-epoch weights, the rest are tools/wise_ft.py blends.
 Scores are mean ± std over seeds on NYU val (to choose alpha), NYU test, iBims-1 and
-DIODE indoor (eval_diode.py, runs/diode_queue.sh). The p-value compares
+DIODE indoor (eval_diode.py, scripts/experiments/diode_queue.sh). The p-value compares
 method and control at the same alpha (Wilcoxon over images, seed-averaged; read it with the seed std).
 Writes results/wise_ft.csv.
 """

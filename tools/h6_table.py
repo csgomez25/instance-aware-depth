@@ -1,7 +1,7 @@
 """H6 final table: mean ± std over 3 seeds, plus a paired per-image test of method vs control.
 
-    python h6_table.py          # best-val-epoch checkpoints (runs/h6_queue.sh) -> results/h6_test.csv
-    python h6_table.py --final  # last-epoch checkpoints of the H7 reruns (runs/h7_queue.sh) -> results/h7_test.csv
+    python h6_table.py          # best-val-epoch checkpoints (scripts/experiments/h6_queue.sh) -> results/h6_test.csv
+    python h6_table.py --final  # last-epoch checkpoints of the H7 reruns (scripts/experiments/h7_queue.sh) -> results/h7_test.csv
 
 Each run's score is its mean over the images. A group's score is the mean (± std) of its runs' scores. The p-value
 is a two-sided Wilcoxon signed-rank test over images, on each image's score averaged over the 3 seeds. It ignores

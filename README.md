@@ -41,12 +41,13 @@ RGB image ──► Depth Anything V2 (fine-tuned, edge loss) ──► metric d
 | Labeled 3D scene (`tools/scene.py`): objects and people as separate point clouds with distance and size | ✅ |
 | Flying pixels per object class (`tools/flying_by_class.py`) | ✅ |
 | Novel-view renders (`tools/novel_view.py`): GT, zero-shot, control and method point clouds from rotated cameras, flying points in red | ✅ |
-| Person tracking video demo | ⬜ |
 | Final test numbers (H6): NYU test + iBims-1, 3 seeds | ✅ |
 | Fixed-epoch rerun (H7): last-epoch weights, 3 seeds, NYU test + iBims-1 | ✅ |
 | WiSE-FT weight blends of zero-shot and fine-tuned models (`tools/wise_ft.py`), 3 seeds × 3 mixes | ✅ |
 | TUM RGB-D person tracking demo (`tools/track_demo.py`): IDs, distances, top-down map, depth scored on people | ✅ |
-| Paper, slides | ⬜ |
+| DIODE indoor as a third depth benchmark (`tools/eval_diode.py`), all models and blends | ✅ |
+| Identity-labelled tracker evaluation on 6 TUM sequences; OSNet person ReID (`tools/reid_eval.py`) | ✅ |
+| Paper (CVPR LaTeX, `paper/`), slides | 🚧 |
 
 ## Baseline results (ViT-S, no fine-tuning)
 | Benchmark | AbsRel | RMSE (m) | δ1 |
@@ -62,7 +63,7 @@ per-image scale alignment drops AbsRel from about 0.18 to 0.07.
 ## Final results (H7: last-epoch weights; NYU test, 654 images, and iBims-1; 3 seeds)
 The headline table. Each run is the weights after epoch 20, with no checkpoint selection, so the seeds are
 compared at the same point in training. Mean ± std over seeds; p as in H6 below. `results/h7_test.csv`, built by
-`tools/h6_table.py --final` after `runs/h7_queue.sh`.
+`tools/h6_table.py --final` after `scripts/experiments/h7_queue.sh`.
 
 | Benchmark | Metric | Zero-shot | Control (SiLog) | Method (SiLog + edge) | p |
 |---|---|---|---|---|---|
@@ -229,7 +230,7 @@ between bed and floor; the method mostly removes it.
 ## Blending zero-shot and fine-tuned weights (WiSE-FT)
 `tools/wise_ft.py` makes a new model θ = (1 − α)·zero-shot + α·fine-tuned from the H7 last-epoch weights (α 0 =
 zero-shot, α 1 = fully fine-tuned); the inputs are never modified. 3 seeds per cell, mean ± std;
-`results/wise_ft.csv`, built by `tools/wise_table.py` after `runs/wise_queue.sh`.
+`results/wise_ft.csv`, built by `tools/wise_table.py` after `scripts/experiments/wise_queue.sh`.
 
 | α | Model | NYU test AbsRel ↓ | NYU test boundary F1 ↑ | NYU test flying ↓ | iBims-1 AbsRel ↓ | iBims-1 boundary F1 ↑ | iBims-1 flying ↓ |
 |---|---|---|---|---|---|---|---|
@@ -372,7 +373,7 @@ python novel_view.py --pick 3 --split val              # the images where the ed
 python h6_table.py                                     # H6 table (best-val checkpoints) -> results/h6_test.csv
 python h6_table.py --final                             # H7 table (last-epoch checkpoints) -> results/h7_test.csv
 python wise_ft.py ../runs/<run>/final.pth --alphas 0.25 0.5 0.75   # blended models -> runs/wise_<run>_a<alpha>/
-python wise_table.py                                   # blend table after runs/wise_queue.sh -> results/wise_ft.csv
+python wise_table.py                                   # blend table after scripts/experiments/wise_queue.sh -> results/wise_ft.csv
 python track_demo.py walking_xyz walking_halfsphere sitting_xyz   # people tracking + depth on TUM -> results/tracking/
 python tracker_compare.py                              # ID counts per tracker on TUM -> results/tracking/trackers.csv
 ~/venvs/reid/bin/python reid_eval.py detect            # identity eval: cache people + crop sheets to label
@@ -404,12 +405,16 @@ re-running the same command resumes after an interruption. Set `RUNS_DIR` to sto
 
 ## Repository layout
 ```
-tools/          our code: data prep, masks, dataset, losses, training, inference, evaluation
-scripts/        setup.sh, pack_data.sh
-colab/          Colab notebook
-data/splits/    NYU split lists (data itself is downloaded, not committed)
-docs/           requirements checklist and plan
-results/        small CSV summaries of results
+tools/                 our code: data prep, masks, dataset, losses, training, inference, evaluation, demos
+tools/trackers/        Ultralytics tracker configs compared in tracker_compare.py
+scripts/               setup.sh, pack_data.sh
+scripts/experiments/   the queues that ran each experiment group (H2b-H7, WiSE-FT, DIODE); re-running resumes
+colab/                 Colab notebook
+data/splits/           NYU split lists (data itself is downloaded, not committed)
+docs/                  requirements checklist and plan
+paper/                 CVPR LaTeX source of the report
+results/               CSV summaries, per-image scores, figures, 3D scenes and demo videos
+runs/                  checkpoints and logs (not committed; backed up separately)
 ```
 
 ## Datasets
