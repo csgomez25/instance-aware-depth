@@ -70,3 +70,23 @@
 %%
 %% Reconfigure paragraph (tweaks spacing)
 %%
+
+%%
+%% Packages used by this report
+%%
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{iftex}
+\ifXeTeX  % tectonic / xelatex: Times via TeX Gyre (pdflatex uses times.sty from cvpr.sty)
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\newcommand{\pmstd}[1]{{\scriptsize$\pm$#1}}
