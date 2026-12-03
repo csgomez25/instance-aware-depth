@@ -26,3 +26,11 @@ __pycache__/
 !results/tracking/*.mp4
 !results/scene/*.png
 !results/scene/*.ply
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/main.pdf
