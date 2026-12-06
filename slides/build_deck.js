@@ -7,7 +7,7 @@ const pptxgen = require("pptxgenjs");
 const ROOT = path.resolve(__dirname, "..");
 const A = (f) => path.join(__dirname, "assets", f);
 const REPO = "github.com/csgomez25/instance-aware-depth";
-const MEMBERS = "[Member 1]  ·  [Member 2]  ·  [Member 3]";
+const MEMBERS = "Christian Gomez, Shrihan Dash, Sugarragchaa Tsevlee";
 
 const THEME = {
   name: "RGB-D Scene",
@@ -72,7 +72,7 @@ const stat = (slide, x, y, w, big, label, color, name, size = 24) => {
 pres.addSection({ title: "Intro" });
 let s = dark("Sharper 3D from One Photo", "Instance-aware depth for single-image indoor 3D scene parsing", "Intro");
 text(s, MEMBERS, { x: 0.6, y: 3.75, w: 8.8, h: 0.4, fontSize: 16, color: C.background1, bold: true });
-text(s, "Team RGB-D Scene  ·  ECE 4990 Computer Vision  ·  Fall 2026", { x: 0.6, y: 4.2, w: 8.8, h: 0.35, fontSize: 14, color: "CADCFC" });
+text(s, "Team RGB-D Scene, ECE 4990 Computer Vision, Fall 2026", { x: 0.6, y: 4.2, w: 8.8, h: 0.35, fontSize: 14, color: "CADCFC" });
 text(s, REPO, { x: 0.6, y: 4.65, w: 8.8, h: 0.35, fontSize: 14, color: HEX.accent6, hyperlink: { url: "https://" + REPO } });
 s.addNotes("Hi, we are team RGB-D Scene. Our project takes one ordinary photo of a room and turns it into a clean 3D scene. Everything is on the GitHub link here: code, results and models.");
 
@@ -105,9 +105,9 @@ s.addNotes("Here is the same kind of room seen from a rotated camera. The red po
 // ---------- 4. fine-tuning makes it worse ----------
 s = light("Fine-tuning fixes depth, but hurts edges", "Problem");
 text(s, "Depth Anything V2 fine-tuned on NYU (the standard way):", { x: 0.5, y: 1.25, w: 9, h: 0.4, fontSize: 16 });
-stat(s, 0.5, 1.85, 2.85, "0.186 → 0.092", "depth error halved", C.accent3, "s1");
-stat(s, 3.575, 1.85, 2.85, "0.175 → 0.111", "edge accuracy (boundary F1) drops", C.accent4, "s2");
-stat(s, 6.65, 1.85, 2.85, "49% → 60%", "flying pixels increase", C.accent4, "s3");
+stat(s, 0.5, 1.85, 2.85, "0.186 to 0.092", "depth error halved", C.accent3, "s1");
+stat(s, 3.575, 1.85, 2.85, "0.175 to 0.111", "edge accuracy (boundary F1) drops", C.accent4, "s2");
+stat(s, 6.65, 1.85, 2.85, "49% to 60%", "flying pixels increase", C.accent4, "s3");
 text(s, [
   { text: "Why? ", options: { bold: true } },
   { text: "NYU's training depth has its holes filled in by smoothing, and the holes sit right on object edges. So the model learns soft edges exactly where depth should jump.", options: {} },
@@ -168,7 +168,7 @@ pres.addSection({ title: "Experiments" });
 s = light("A fair experiment", "Experiments");
 const setup = [
   ["Model", "Depth Anything V2 Small (metric, 25M parameters)"],
-  ["Training data", "NYU Depth V2: 703 train · 92 validation · 654 test images"],
+  ["Training data", "NYU Depth V2: 703 train, 92 validation, 654 test images"],
   ["Control vs method", "identical training; the only difference is the edge loss"],
   ["Repeats", "3 random seeds each, results as mean ± spread"],
   ["Never seen in training", "iBims-1 and DIODE (laser-scanned rooms), TUM RGB-D videos"],
@@ -216,8 +216,8 @@ text(s, [
   { text: "We picked λ = 1", options: { bold: true, color: C.text2, breakLine: true } },
   { text: "middle of the flat region; depth error moves only 0.001", options: { fontSize: 14, breakLine: true } },
   { text: " ", options: { fontSize: 8, breakLine: true } },
-  { text: "Learning rate × batch size", options: { bold: true, color: C.text2, breakLine: true } },
-  { text: "9 combinations tested; the official 5×10⁻⁶ with batch 4 was best", options: { fontSize: 14 } },
+  { text: "Learning rate and batch size", options: { bold: true, color: C.text2, breakLine: true } },
+  { text: "9 combinations tested; the official 5e-6 with batch 4 was best", options: { fontSize: 14 } },
 ], { x: 6.45, y: 1.5, w: 2.85, h: 3.2, fontSize: 16 });
 s.addNotes("Hyperparameter analysis. The main knob is lambda, the weight of the edge loss. Going from 0 to 2, flying pixels fall steadily from 58.8 to 54.6 percent while the depth error moves by only 0.001. We picked lambda 1, in the middle of the plateau, before touching the test set. We also swept learning rate times batch size, 3 by 3: the official learning rate of 5e-6 with batch 4 or 8 was best, and no setting of the plain loss reached the edge quality of our loss.");
 
@@ -245,7 +245,7 @@ image(s, "view_method.jpg", 3.6, 1.25, 2.9, 2.18, "resMethod");
 text(s, "Standard fine-tune", { x: 0.5, y: 3.5, w: 2.9, h: 0.3, fontSize: 14, bold: true, color: C.accent2 });
 text(s, "With our edge loss", { x: 3.6, y: 3.5, w: 2.9, h: 0.3, fontSize: 14, bold: true, color: C.accent1 });
 text(s, "NYU test, 654 images, 3 seeds each", { x: 0.5, y: 3.95, w: 6.0, h: 0.3, fontSize: 12, color: C.accent5 });
-const res = [["Depth error", "0.092 = 0.092", "unchanged", C.text2], ["Edge accuracy (F1)", "0.111 → 0.123", "+11%", C.accent1], ["Flying pixels", "60.3% → 55.4%", "−4.9 points", C.accent1]];
+const res = [["Depth error", "0.092 = 0.092", "unchanged", C.text2], ["Edge accuracy (F1)", "0.111 to 0.123", "+11%", C.accent1], ["Flying pixels", "60.3% to 55.4%", "−4.9 points", C.accent1]];
 res.forEach(([h, v, d, col], i) => {
   const y = 1.25 + i * 1.12;
   card(s, 6.8, y, 2.7, 0.98, "res" + i);
@@ -253,15 +253,15 @@ res.forEach(([h, v, d, col], i) => {
   text(s, v, { x: 7.0, y: y + 0.36, w: 2.4, h: 0.4, fontSize: 20, bold: true, color: col });
   text(s, d, { x: 7.0, y: y + 0.7, w: 2.4, h: 0.25, fontSize: 11, color: C.accent5 });
 });
-text(s, "Every edge gain is 5–15× larger than the seed-to-seed spread.", { x: 0.5, y: 4.4, w: 9.0, h: 0.4, fontSize: 16, bold: true, color: C.text2 });
+text(s, "Every edge gain is 5 to 15 times larger than the seed-to-seed spread.", { x: 0.5, y: 4.4, w: 9.0, h: 0.4, fontSize: 16, bold: true, color: C.text2 });
 s.addNotes("The main result on the NYU test set, 3 seeds each. Depth error is identical, 0.092 for both. Boundary F1 improves from 0.111 to 0.123, and flying pixels drop from 60.3 to 55.4 percent. These differences are 5 to 15 times the spread between seeds, and the paired test gives p below 0.001. The images show the bed edge from a rotated camera: the sheet of red points under the bed mostly disappears. This is one of the best examples; the numbers are the averages. One lesson: when we first picked the best validation checkpoint for each seed, the noise hid this gain; comparing last-epoch weights fixed that.");
 
 // ---------- 12. unseen data ----------
 s = light("On rooms it has never seen", "Results");
 const unseen = [
-  ["✓", "Fewer flying pixels on both new datasets", "iBims-1: 56.4% → 53.9%   ·   DIODE: 33.9% → 32.9%", HEX.accent3],
+  ["✓", "Fewer flying pixels on both new datasets", "iBims-1: 56.4% to 53.9%, DIODE: 33.9% to 32.9%", HEX.accent3],
   ["✗", "Edges placed slightly less precisely (iBims-1)", "the jump is sharper, but can land a pixel or two off", HEX.accent4],
-  ["✗", "Fine-tuning learns NYU's room size", "DIODE rooms are really 1.26× bigger than predicted (original) → 1.39× (fine-tuned)", HEX.accent4],
+  ["✗", "Fine-tuning learns NYU's room size", "DIODE rooms are really 1.26 times bigger than predicted (original), 1.39 times (fine-tuned)", HEX.accent4],
 ];
 unseen.forEach(([icon, h, b, col], i) => {
   const y = 1.25 + i * 1.2;
@@ -278,7 +278,7 @@ s = light("Bonus: blending old and new weights", "Results");
 image(s, "wise.png", 0.5, 1.2, 5.6, 3.39, "wise", false);
 card(s, 6.4, 1.2, 3.1, 3.6, "wiseCard");
 text(s, [
-  { text: "mix = (1 − α)·original + α·fine-tuned", options: { bold: true, color: C.text2, breakLine: true } },
+  { text: "mix = (1 − α) original + α fine-tuned", options: { bold: true, color: C.text2, breakLine: true } },
   { text: " ", options: { fontSize: 8, breakLine: true } },
   { text: "Our method is better at every mix", options: { bold: true, breakLine: true } },
   { text: "same accuracy, fewer flying pixels", options: { fontSize: 14, breakLine: true } },
@@ -303,8 +303,8 @@ s.addNotes("Application one: a labelled 3D scene from one photo. The depth gives
 s = light("People in 3D from a normal video", "3D");
 s.addMedia({ type: "video", path: path.join(ROOT, "results", "tracking", "walking_xyz_method.mp4"), cover: "data:image/jpeg;base64," + require("fs").readFileSync(A("tracking.jpg")).toString("base64"),
   x: 0.5, y: 1.2, w: 9.0, h: 2.45, objectName: "trackingVideo" });
-stat(s, 0.5, 3.8, 4.35, "0.64 m → 0.13–0.27 m", "error in each person's distance (TUM RGB-D)", C.accent1, "p1");
-stat(s, 5.15, 3.8, 4.35, "0.58 → 0.81", "identity score with OSNet person ReID", C.accent1, "p2");
+stat(s, 0.5, 3.8, 4.35, "0.64 m to under 0.3 m", "error in each person's distance (TUM RGB-D)", C.accent1, "p1");
+stat(s, 5.15, 3.8, 4.35, "0.58 to 0.81", "identity score with OSNet person ReID", C.accent1, "p2");
 s.addNotes("Application two: people in 3D from video. YOLO finds people, a tracker keeps an ID per person, and our depth gives each person's distance and position on a top-down map; the rings are the Kinect ground truth. Fine-tuning cuts the per-person distance error from about 0.64 metres to 0.13 to 0.27 metres, depending on the sequence. For tracking we hand-labelled who is who in six sequences: the default tracker swapped the two men, so we added OSNet, a person re-identification network, which raised identity F1 from 0.58 to 0.81 on sequences we didn't tune on.");
 
 // ---------- 16. takeaways ----------
