@@ -38,6 +38,17 @@ python -m venv --system-site-packages ~/venvs/reid && ~/venvs/reid/bin/pip insta
 opens [`colab/run_on_colab.ipynb`](colab/run_on_colab.ipynb). Pick a T4 runtime; the first session downloads and
 prepares the data (about 10 min).
 
+**Trained models:** the six fine-tuned models from the paper (control and method, 3 seeds each, last-epoch
+weights) are in the [v1.0-models release](https://github.com/csgomez25/instance-aware-depth/releases/tag/v1.0-models).
+`l0` = control (SiLog only), `l1.0` = method (SiLog + edge loss). Download them into `runs/`, from the repo root:
+```bash
+for r in h7_edge_yolo_l0_s{0,1,2}_laptop h7_edge_yolo_l1.0_s{0,1,2}_laptop; do
+  mkdir -p runs/$r && curl -L --fail -o runs/$r/final.pth \
+    https://github.com/csgomez25/instance-aware-depth/releases/download/v1.0-models/$r.pth
+done
+```
+Then use e.g. `--ckpt ../runs/h7_edge_yolo_l1.0_s0_laptop/final.pth` in the commands below.
+
 ## Usage
 Run these from `tools/`.
 
