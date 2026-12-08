@@ -79,7 +79,7 @@ tools/                 data prep, masks, losses, training, inference, evaluation
 scripts/               setup.sh, Colab data bundle, experiment queues
 colab/                 Colab notebook
 paper/                 CVPR LaTeX source of the report (build: tectonic main.tex)
-slides/                presentation (.pptx) and the script that builds it
+slides/                final presentation (RGB-D_Scene_talk.pptx); build_deck.js made an earlier draft
 results/               CSV results, figures, 3D scenes and demo videos
 data/splits/           NYU split lists (the data itself is downloaded by setup.sh)
 ```

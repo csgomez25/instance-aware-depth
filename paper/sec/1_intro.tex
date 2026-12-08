@@ -4,57 +4,55 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig/teaser.jpg}
-  \caption{\textbf{Flying pixels.} NYU val image 000921 lifted to 3D with depth from the zero-shot model (top),
-  the model fine-tuned with the standard loss (middle) and with our edge loss added (bottom), viewed from a camera
-  rotated $35^\circ$ (left) and from above (right). Red points lie in the depth gap between the bed and the
-  floor, \ie they float in 3D. The edge loss removes most of the sheet of points that the standard fine-tune
-  smears below the bed's near edge (flying fraction $0.45 \rightarrow 0.17$). This is one of the images where the
-  loss helps most; \cref{sec:exp-main} gives averages.}
+  \caption{\textbf{Flying pixels.} One NYU image turned into 3D using depth from the original model (top), the
+  model fine-tuned with the standard loss (middle), and the model fine-tuned with our edge loss added (bottom). Left:
+  camera turned $35^\circ$. Right: view from above. Red points sit in the gap between the bed and the floor, so
+  they float in 3D. The edge loss removes most of the sheet of red points below the bed's edge (flying fraction
+  $0.45 \rightarrow 0.17$). This image is one of the best cases; \cref{sec:exp-main} gives the averages.}
   \label{fig:teaser}
 \end{figure}
 
-Recovering the 3D layout of a room from a single RGB photo is useful wherever a depth sensor is missing: phones,
-web images, robots with only a camera. The standard recipe is to predict a dense depth map with a monocular
-network and back-project each pixel through the camera intrinsics. Modern foundation models make the first
-step remarkably good. Depth Anything~V2~\cite{yang2024depthv2}, trained on millions of images, reaches
-$\delta_1 > 0.95$ on NYU Depth~V2~\cite{silberman2012nyu} after fine-tuning and generalises zero-shot to new
-scenes.
+Getting the 3D layout of a room from one ordinary photo is useful whenever there is no depth sensor: phones, web
+images, or robots that only have a camera. The usual method has two steps. First, a network predicts a dense
+depth map. Second, each pixel is back-projected through the camera intrinsics. The
+first step is now very good. Depth Anything~V2~\cite{yang2024depthv2} was trained on millions of images, works on
+new scenes without extra training, and reaches $\delta_1 > 0.95$ on NYU Depth~V2~\cite{silberman2012nyu} after
+fine-tuning.
 
-A good depth map, however, is not automatically a good point cloud. Standard metrics such as AbsRel average over
-all pixels, and the few pixels on object boundaries barely move them. In 3D those pixels matter a great deal: a
-depth network that is uncertain whether a boundary pixel belongs to the chair or to the wall behind it predicts a
-value in between, and back-projection places that pixel in empty space. The result is a curtain of ``flying
-pixels'' connecting every object to its background (\cref{fig:teaser}). Flying pixels make it hard to segment
-objects in 3D, inflate their measured size, and are the most visible artefact when the scene is viewed from a new
-angle.
+But a good depth map does not always give a good point cloud. Standard depth metrics such as AbsRel average over
+all pixels, and the few pixels on object edges barely change the average. In 3D, those pixels matter a lot. When
+the network is unsure whether an edge pixel belongs to a chair or to the wall behind it, it predicts a depth in
+between. That pixel then lands in empty space. The result is a ``curtain'' of flying pixels joining every object to
+its background (\cref{fig:teaser}). Flying pixels make objects hard to separate in 3D, make them look bigger than
+they are, and are the most visible error when the scene is viewed from a new angle.
 
-We find that the problem gets \emph{worse} with the usual way of adapting a foundation model to a target domain.
-Fine-tuning Depth Anything~V2 on NYU with its own scale-invariant log loss (SiLog~\cite{eigen2014depth}) halves
-NYU AbsRel ($0.186 \rightarrow 0.092$), but raises the flying-pixel fraction from $0.49$ to $0.60$ and drops
-boundary F1 from $0.175$ to $0.111$. Part of the cause is the training target: NYU's dense depth is Kinect depth
-whose holes, which sit mostly along occlusion edges, have been filled by colour-guided inpainting, so it is smooth
-exactly where depth should jump.
+We found that the usual way of adapting a large pretrained model to a new dataset makes this \emph{worse}.
+Fine-tuning Depth Anything~V2 on NYU with its own loss (the scale-invariant log loss,
+SiLog~\cite{eigen2014depth}) cuts NYU AbsRel in half ($0.186 \rightarrow 0.092$), but raises the share of flying
+pixels from $0.49$ to $0.60$ and lowers boundary F1 from $0.175$ to $0.111$. One reason is the training target.
+NYU's dense depth maps come from a Kinect, and the holes in the Kinect depth, which are mostly along object edges,
+were filled by colour-guided inpainting. So the target is smooth exactly where the depth should jump.
 
-\paragraph{Idea.} Object instance masks tell us where depth is allowed to jump. We use them as a training signal:
-across the outline of each mask predicted by an off-the-shelf instance segmenter (YOLO11~\cite{jocher2024yolo11}),
-the predicted depth step must match the step measured by the sensor, using only pixels where the raw, unfilled
-Kinect depth is valid on both sides. The loss is scale-invariant, so it shapes edges without fighting the main
-loss over metric scale, and masks are not needed at test time, so the deployed model is exactly as fast as the
-baseline.
+\paragraph{Our idea.} Object masks tell us where depth is allowed to jump. We use them as a training signal. We run
+an off-the-shelf instance segmenter (YOLO11~\cite{jocher2024yolo11}) on each training image. Across the
+outline of each mask, the depth jump predicted by our network must match the jump measured by the sensor. We only
+use pixels where the raw Kinect depth (before hole filling) exists on both sides. The loss is
+scale-invariant, so it does not fight the main loss over the global scale. Masks are not needed at test time, so the
+final model is exactly as fast as the baseline.
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item An \textbf{instance-aware edge-step loss} for fine-tuning monocular depth networks that targets flying
-  pixels at object boundaries while leaving metric accuracy unchanged (\cref{sec:method}).
-  \item A \textbf{controlled study}: an identical control trained without the term, three seeds of each, last-epoch
-  weights to avoid checkpoint-selection noise, three depth benchmarks (NYU, plus iBims-1~\cite{koch2018ibims} and
-  DIODE~\cite{vasiljevic2019diode} never seen in training), and ablations of loss terms, loss weight, masks,
-  learning rate, batch size and a decoder-side alternative (\cref{sec:experiments}). We report what did not work as
-  well as what did.
-  \item An analysis of \textbf{weight-space blending} (WiSE-FT~\cite{wortsman2022wiseft}) between the zero-shot
-  and fine-tuned models, showing that it combines with the edge loss and trades in-domain accuracy for boundary
-  quality and cross-dataset accuracy (\cref{sec:exp-wise}).
-  \item Two \textbf{3D applications}: labelled single-image 3D scenes where each detected object and person is a
-  separate point cloud with a position and size, and people tracked in 3D on TUM RGB-D~\cite{sturm2012tum}
-  video, with a hand-labelled identity evaluation of trackers (\cref{sec:exp-3d}).
+  \item An \textbf{instance-aware edge loss} for fine-tuning depth networks. It reduces flying pixels at object
+  edges and keeps depth accuracy the same (\cref{sec:method}).
+  \item A \textbf{fair comparison}: a control model trained the same way but without the new loss, three seeds of
+  each, the weights after the last epoch (no checkpoint picking), and three depth datasets: NYU, plus
+  iBims-1~\cite{koch2018ibims} and DIODE~\cite{vasiljevic2019diode}, which are never used in training. We also test
+  each loss term, the loss weight, the mask source, the learning rate, the batch size, and a decoder change
+  (\cref{sec:experiments}). We report what did not work as well as what did.
+  \item A study of \textbf{weight mixing} (WiSE-FT~\cite{wortsman2022wiseft}) between the original and fine-tuned
+  models. It works together with the edge loss and trades a little NYU accuracy for better edges and better
+  accuracy on new datasets (\cref{sec:exp-wise}).
+  \item Two \textbf{3D applications}: single-image 3D scenes where each detected object and person is a separate
+  point cloud with a position and size, and people tracked in 3D on TUM RGB-D~\cite{sturm2012tum} video, with a
+  hand-labelled test of how well trackers keep people's identities apart (\cref{sec:exp-3d}).
 \end{itemize}

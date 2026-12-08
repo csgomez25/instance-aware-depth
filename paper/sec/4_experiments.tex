@@ -1,89 +1,95 @@
 \section{Experiments}
 \label{sec:experiments}
 
-\subsection{Datasets and protocol}
+\subsection{Datasets}
 \label{sec:exp-data}
-\paragraph{NYU Depth V2}~\cite{silberman2012nyu} is our training and in-domain test set: $1449$ densely labelled
-$640\times480$ Kinect frames of indoor scenes, with filled (inpainted) depth, raw depth, and per-pixel object labels.
-We use the official split of $795$ training and $654$ test images and hold out a \emph{scene-disjoint} validation
-set of $92$ training images (no scene appears in both), leaving $703$ for training. All design decisions (target
-depth, loss terms, $\lambda$, learning rate, batch size, blend weight) were made on validation; the test set was
-evaluated once the method was frozen. The labelled RGB frames have a $6$--$8$ pixel white border, which we never
-feed to the network. Following common practice we evaluate on the Eigen crop with depth in $0.001$--$10$\,m, on
-filled depth (comparable with the literature) and on raw depth (only measured pixels).
+Our task is per-pixel depth regression, so there are no output classes: the input is an RGB image and the output is
+a depth map in metres of the same size. Object classes only enter through YOLO11, which detects the $80$ COCO
+classes (chair, bed, person, \etc).
 
-\paragraph{iBims-1}~\cite{koch2018ibims} contains $100$ indoor images with high-quality laser-scanned depth and
-annotated depth edges, never seen in training. We use depth up to $10$\,m and the official metrics, including
-depth-boundary errors.
+\paragraph{NYU Depth V2}~\cite{silberman2012nyu} is our training set and main test set. It has $1449$ labelled
+$640\times480$ indoor Kinect frames, each with an RGB image, filled depth, raw depth and per-pixel object labels. We
+use the official split of $795$ training and $654$ test images. From the training images we hold out $92$ as a
+validation set with no scene shared with training, which leaves $703$ images for training. Every design choice
+(training target, loss terms, $\lambda$, learning rate, batch size, mixing weight) was made on validation. We ran
+the test set only once the method was fixed. The RGB frames have a $6$--$8$ pixel white border, which we never feed
+to the network. As is standard, we evaluate inside the Eigen crop with depth between $0.001$ and $10$\,m, both on
+filled depth (comparable with other papers) and on raw depth (only measured pixels).
+
+\paragraph{iBims-1}~\cite{koch2018ibims} has $100$ indoor $640\times480$ images with accurate laser-scanned depth
+and hand-marked depth edges. It is never used in training. We use depth up to $10$\,m and its official metrics,
+including the depth-edge errors.
 
 \paragraph{DIODE indoor}~\cite{vasiljevic2019diode} (validation split) has $325$ laser-scanned $1024\times768$
-indoor images, also unseen; we use DIODE's validity mask and depth up to $10$\,m.
+indoor images, also never used in training. We use DIODE's validity mask and depth up to $10$\,m.
 
-\paragraph{TUM RGB-D}~\cite{sturm2012tum} provides Kinect video with depth. Six freiburg3 sequences show the same two
-people walking or sitting in an office (\texttt{walking\_xyz}, \texttt{walking\_halfsphere}, \texttt{sitting\_xyz},
-and, held out for the tracker study, \texttt{walking\_rpy}, \texttt{walking\_static}, \texttt{sitting\_halfsphere}).
-We use them to score depth on people and to evaluate trackers.
+\paragraph{TUM RGB-D}~\cite{sturm2012tum} has $640\times480$ Kinect video at $30$ frames per second with depth. We use
+six ``freiburg3'' sequences in which the same two people walk or sit in an office: \texttt{walking\_xyz},
+\texttt{walking\_halfsphere} and \texttt{sitting\_xyz}, plus \texttt{walking\_rpy}, \texttt{walking\_static} and
+\texttt{sitting\_halfsphere}, which we kept aside to test the trackers. We use them to score depth on people and to
+evaluate trackers.
 
-\paragraph{Sanity check.} To verify our inference pipeline we reproduced the relative-depth model's accuracy on
-DA-2K~\cite{yang2024depthv2}: $95.16\%$ of $2068$ point pairs ordered correctly, against $95.3\%$ reported.
+\paragraph{Sanity check.} To check our inference code, we reproduced the published accuracy of the relative-depth
+model on DA-2K~\cite{yang2024depthv2}: we order $95.16\%$ of $2068$ point pairs correctly, against $95.3\%$
+reported.
 
 \subsection{Metrics}
 \label{sec:exp-metrics}
-Let $d_i$ and $\hat d_i$ be ground-truth and predicted depth at the $N$ valid pixels. We report
+Let $d_i$ be the ground-truth depth and $\hat d_i$ the predicted depth at valid pixel $i$, and let $N$ be the number
+of valid pixels. We report
 \begin{align}
   \text{AbsRel} &= \tfrac{1}{N}\textstyle\sum_i |d_i - \hat d_i| / d_i, \\
-  \text{SqRel} &= \tfrac{1}{N}\textstyle\sum_i (d_i - \hat d_i)^2 / d_i, \\
   \text{RMSE} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i (d_i - \hat d_i)^2}, \\
-  \delta_k &= \tfrac{1}{N}\big|\{ i : \max(\tfrac{d_i}{\hat d_i}, \tfrac{\hat d_i}{d_i}) < 1.25^k \}\big|.
+  \delta_1 &= \tfrac{1}{N}\big|\{ i : \max(\tfrac{d_i}{\hat d_i}, \tfrac{\hat d_i}{d_i}) < 1.25 \}\big|.
 \end{align}
-These are computed on metric predictions. For unseen datasets we also give the \emph{scale-aligned} AbsRel, where
-the prediction is first multiplied by $s = \operatorname{median}(d)/\operatorname{median}(\hat d)$ per image; it
-measures the shape of the depth map independent of its overall size, and $s$ itself measures size bias ($s > 1$
-means the room is predicted too small).
+For the unseen datasets we also give \emph{scale-aligned} AbsRel, where each prediction is first multiplied
+by $s = \operatorname{median}(d)/\operatorname{median}(\hat d)$. It measures the shape of the depth map without its
+overall size, and $s$ itself measures the size error ($s > 1$ means the room is predicted too small).
 
-\paragraph{Boundary F1} (bf1) is the scale-invariant depth-boundary F1 of Depth Pro~\cite{bochkovskii2025depthpro}. A
-pair of neighbouring pixels $(p, q)$ is an occluding contour at threshold $t$ if
-$\max(d_p, d_q) / \min(d_p, d_q) > t$. With $C_t$ and $\hat C_t$ the contour pairs in ground truth and prediction,
+\paragraph{Boundary F1} (bf1) is the depth-edge F1 score of Depth Pro~\cite{bochkovskii2025depthpro}. Two
+neighbouring pixels $(p, q)$ form an edge at threshold $t$ if $\max(d_p, d_q) / \min(d_p, d_q) > t$. Then
 \begin{equation}
   \text{bf1} = \frac{1}{|T|}\sum_{t\in T} \frac{2\,P_t R_t}{P_t + R_t}, \quad
   P_t = \frac{|C_t \cap \hat C_t|}{|\hat C_t|},\ R_t = \frac{|C_t \cap \hat C_t|}{|C_t|},
 \end{equation}
-with $T$ ten thresholds from $1.05$ to $1.25$. \emph{Object boundary F1} (bf1$_\text{obj}$) counts only pairs whose
-two pixels lie in different NYU ground-truth instances.
+where $C_t$ is the set of edge pairs in the ground truth, $\hat C_t$ the set in the prediction, $P_t$ the precision,
+$R_t$ the recall, and $T$ ten
+thresholds from $1.05$ to $1.25$. Higher is better. \emph{Object boundary F1} (bf1$_\text{obj}$) counts only pairs
+whose two pixels belong to different NYU ground-truth objects.
 
-\paragraph{Flying pixels.} A pixel $p$ is near a discontinuity if, within its $7\times7$ window $W_p$, the
-ground truth spans a ratio $d_\text{far}/d_\text{near} > 1.25$, where $d_\text{near} = \min_{W_p} d$ and
-$d_\text{far} = \max_{W_p} d$. Such a pixel is \emph{flying} if its ground truth lies on one of the two surfaces but
-its prediction falls in the gap between them, more than $5\%$ from either:
+\paragraph{Flying pixels.} A pixel $p$ is near an edge if the ground truth in its $7\times7$ window $W_p$ jumps by
+more than $25\%$, \ie $d_\text{far}/d_\text{near} > 1.25$, where $d_\text{near} = \min_{W_p} d$ is the closest and
+$d_\text{far} = \max_{W_p} d$ the farthest true depth in the window. The pixel is \emph{flying} if its prediction
+falls in the gap between the two surfaces, more than $5\%$ from both:
 \begin{equation}
   \text{flying} = \frac{|\{p \in B : 1.05\,d_\text{near} < s\,\hat d_p < d_\text{far}/1.05\}|}{|B|},
 \end{equation}
-where $B$ is the set of pixels near a discontinuity whose ground truth is not itself in the gap (slopes have no
-right answer), and $s = \operatorname{median}(d/\hat d)$ removes the global scale; boundary F1 uses the same
-median-scaled prediction. Back-projection moves a pixel along its camera ray, so flying pixels are exactly the points that float
-between foreground and background in the point cloud. Boundary metrics on NYU use filled depth, because raw depth
-has holes along occlusions.
+where $B$ is the set of near-edge pixels whose own ground truth lies on one of the two surfaces (not in the gap,
+since a slope has no single right answer), $\hat d_p$ is the prediction, and $s = \operatorname{median}(d/\hat d)$
+removes the overall scale. Lower is better. Boundary F1 uses the same scaled prediction. Flying pixels are exactly
+the points that float between foreground and background in the point cloud. On NYU, boundary metrics use filled
+depth, because raw depth has holes along edges.
 
-\paragraph{Depth-boundary errors} (DBE, iBims-1 only~\cite{koch2018ibims}): accuracy is the mean distance in pixels
-from predicted depth edges to the annotated edges, completeness the mean distance from annotated to predicted;
-lower is better for both.
+\paragraph{Depth-edge errors} (DBE, iBims-1 only~\cite{koch2018ibims}). \emph{Accuracy} is the mean distance in
+pixels from predicted depth edges to the hand-marked edges; \emph{completeness} is the mean distance from the
+hand-marked edges to the predicted ones. Lower is better for both.
 
-\paragraph{Statistics.} Fine-tuned models are trained with three seeds. We report mean $\pm$ standard deviation over
-seeds and a Wilcoxon signed-rank test~\cite{wilcoxon1945} over images between method and control, on each image's
-seed-averaged score. The test ignores seed variance, so we read $p$ together with the seed spread.
+\paragraph{Statistics.} Each fine-tuned model is trained with three seeds. We report mean $\pm$ standard deviation
+over seeds. We also give the $p$-value of a Wilcoxon signed-rank test~\cite{wilcoxon1945} that compares method and
+control image by image, using each image's score averaged over seeds. The test ignores seed-to-seed variation, so we read $p$ together with the seed spread.
 
 \subsection{Implementation details}
 \label{sec:exp-impl}
-Training follows the official Depth Anything~V2 metric fine-tuning recipe: AdamW~\cite{loshchilov2019adamw}
-($\beta = (0.9, 0.999)$, weight decay $0.01$) with learning rate $5\times10^{-6}$ for the encoder and ten times that
-for the decoder, polynomial decay (power $0.9$) per step, $20$ epochs, batch size $4$, random $518\times518$
-crops and horizontal flips; instance maps and both depth maps are cropped and flipped with the image. To fit a
-single 6\,GB laptop GPU (RTX A3000) or a 16\,GB Colab T4 we use fp16 autocast with a gradient scaler and
-memory-efficient attention; the loss is computed in fp32. Training takes about $46$\,s per epoch on the T4. The
-method uses $\lambda_\text{edge} = 1$, offsets $\{1, 3, 6\}$ and YOLO11s-seg masks. Unless stated otherwise,
-results use the weights after the last epoch, without checkpoint selection (\cref{sec:exp-main} explains why).
-The decoder and loss ablations on validation use one seed; every comparison is made between runs on the same
-machine. Code, configurations, per-image scores and the scripts that produce every table are in our repository.
+We follow the official Depth Anything~V2 metric fine-tuning recipe: AdamW~\cite{loshchilov2019adamw}
+($\beta = (0.9, 0.999)$, weight decay $0.01$), learning rate $5\times10^{-6}$ for the encoder and ten times that for
+the decoder, polynomial decay (power $0.9$) per step, $20$ epochs, batch size $4$, random $518\times518$ crops and
+horizontal flips. The masks and both depth maps are cropped and flipped together with the image. To fit a 6\,GB
+laptop GPU (RTX A3000) or a 16\,GB Colab T4, we use mixed precision (fp16) and memory-efficient attention, and we
+compute the loss in fp32. One epoch takes about $46$\,s on the T4. The method uses $\lambda_\text{edge} = 1$,
+offsets $\{1, 3, 6\}$ and YOLO11s-seg masks. Unless stated otherwise we use the weights after the last epoch, with
+no checkpoint picking (\cref{sec:exp-main} explains why). The validation ablations use one seed, and we only
+compare runs from the same machine. Code, settings, per-image scores and the scripts that make every table are in
+our GitHub repository.
 
 \subsection{Ablations and hyperparameters}
 \label{sec:exp-ablation}
@@ -109,43 +115,42 @@ machine. Code, configurations, per-image scores and the scripts that produce eve
     Decoder + edge & 1 & 0 & YOLO & 0.092 & 0.161 & 0.557 \\
     \bottomrule
   \end{tabular}}
-  \caption{\textbf{Ablations} (NYU val, one seed, same GPU). AbsRel is the mean over the last five epochs. The
-  edge term recovers part of the boundary quality that fine-tuning loses at no AbsRel cost; the per-object term and
-  the decoder branch do nothing; YOLO masks work as well as ground-truth masks.}
+  \caption{\textbf{Ablations} (NYU val, one seed, same GPU). AbsRel is the mean over the last five epochs. The edge
+  term wins back part of the edge quality that fine-tuning loses, at no AbsRel cost. The per-object term and the
+  decoder branch do nothing. YOLO masks work as well as ground-truth masks.}
   \label{tab:ablation}
 \end{table}
 
 \paragraph{Training target.} Fine-tuning on filled depth beat raw depth on validation (AbsRel over the last five
-epochs $0.0910$ vs $0.0944$), so all models use the filled target for SiLog; the edge term always uses raw depth.
+epochs $0.0910$ vs $0.0944$), so SiLog always uses filled depth. The edge term always uses raw depth.
 
-\paragraph{Loss terms and masks.} \Cref{tab:ablation} (top) compares the terms of \cref{sec:edge-loss}.
-Fine-tuning with SiLog halves AbsRel but costs boundary quality: object-boundary F1 falls from $0.233$ to $0.149$
-and flying pixels rise from $0.472$ to $0.593$. Adding the edge term wins back part of that loss ($0.164$,
-$0.547$) at no AbsRel cost. The per-object scale-invariant term changes neither boundary metric, and adding it to
-the edge term gives no consistent gain, so we drop it. Training with NYU's ground-truth instance masks instead of
-YOLO11 masks gives the same boundary F1 and slightly more flying pixels: imperfect detector masks are enough, and
-the method needs no manual annotation.
+\paragraph{Loss terms and masks.} \Cref{tab:ablation} (top) compares the loss terms of \cref{sec:edge-loss}.
+Fine-tuning with SiLog cuts AbsRel in half but hurts the edges: object boundary F1 falls from $0.233$ to $0.149$ and
+flying pixels rise from $0.472$ to $0.593$. Adding the edge term wins back part of that ($0.164$, $0.547$) with no
+AbsRel cost. The per-object term changes neither edge metric, and adding it to the edge term gives no clear gain, so
+we drop it. Using NYU's hand-made object masks instead of YOLO11 masks gives the same boundary F1 and slightly more
+flying pixels. So imperfect detector masks are enough, and the method needs no hand labelling.
 
-\paragraph{Decoder variant.} \Cref{tab:ablation} (bottom) shows that feeding the mask-edge map to the decoder
-changes nothing: the decoder-only run matches the control on every metric, and its training loss ends at the
-control's ($0.0629$). The network already sees the RGB image, from which the masks are computed, and the
-zero-initialised branch is apparently never pushed away from zero. Combined with the edge loss it is no better
-than the loss alone. We keep the loss-only method, which needs no masks at test time.
+\paragraph{Decoder change.} \Cref{tab:ablation} (bottom) shows that giving the edge map to the decoder changes
+nothing. The decoder-only run matches the control on every metric, and its training loss ends at the same value
+($0.0629$). The network already sees the RGB image the masks were computed from, and the new branch, which starts at
+zero, seems never to be pushed away from zero. With the edge loss added it is no better than the loss alone. We keep
+the loss-only method, which needs no masks at test time.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig/lambda.pdf}
-  \caption{\textbf{Edge-loss weight} (NYU val, one seed). Raising $\lambda_\text{edge}$ improves object boundary F1
-  and lowers flying pixels; AbsRel rises by only $0.001$ at $\lambda = 2$. We use $\lambda = 1$, in the middle of
-  the plateau.}
+  \caption{\textbf{Edge-loss weight} (NYU val, one seed). A larger $\lambda_\text{edge}$ raises object boundary F1
+  and lowers flying pixels, while AbsRel rises by only $0.001$ at $\lambda = 2$. We use $\lambda = 1$, in the middle
+  of the flat region.}
   \label{fig:lambda}
 \end{figure}
 
-\paragraph{Loss weight.} \Cref{fig:lambda} sweeps $\lambda_\text{edge} \in \{0, 0.25, 0.5, 1, 2\}$ on a second
-machine. Flying pixels fall steadily from $0.588$ to $0.546$ and object boundary F1 rises from $0.150$ to
-$0.160$, while AbsRel (last five epochs) moves only from $0.0900$ to $0.0912$. The gain at $\lambda = 0.5$
-repeats across machines (Colab: $+0.015$ bf1$_\text{obj}$, $-0.047$ flying; laptop: $+0.008$, $-0.034$). We
-froze $\lambda = 1$, inside the plateau of $0.5$--$2$, before running any test-set evaluation.
+\paragraph{Loss weight.} \Cref{fig:lambda} tries $\lambda_\text{edge} \in \{0, 0.25, 0.5, 1, 2\}$ on a second
+machine. Flying pixels fall steadily from $0.588$ to $0.546$ and object boundary F1 rises from $0.150$ to $0.160$,
+while AbsRel (last five epochs) only moves from $0.0900$ to $0.0912$. The gain at $\lambda = 0.5$ repeats on both
+machines (Colab: $+0.015$ bf1$_\text{obj}$, $-0.047$ flying; laptop: $+0.008$, $-0.034$). We fixed $\lambda = 1$,
+inside the flat region of $0.5$--$2$, before running anything on the test set.
 
 \begin{table}[t]
   \centering
@@ -161,18 +166,22 @@ froze $\lambda = 1$, inside the plateau of $0.5$--$2$, before running any test-s
     \bottomrule
   \end{tabular}}
   \caption{\textbf{Learning rate $\times$ batch size} for the SiLog baseline (NYU val AbsRel, mean of the last five
-  epochs). The official learning rate is best; at high learning rates a larger batch matters most.}
+  epochs; lower is better). The official learning rate is best. At a high learning rate, a larger batch helps most.}
   \label{tab:lr}
 \end{table}
 
-\paragraph{Learning rate and batch size.} \Cref{tab:lr} shows a $3\times3$ sweep. The official encoder learning rate
-of $5\times10^{-6}$ with batch $4$ or $8$ is best; a higher rate hurts unless the batch grows, and batch $2$ is
-noisy. Across the nine settings bf1$_\text{obj}$ only ranges $0.149$--$0.160$ and flying $0.572$--$0.606$, so no
-hyperparameter setting of the plain SiLog fine-tune reaches the boundary quality of the edge loss. We train
-everything at learning rate $5\times10^{-6}$ and batch $4$, which fits the 6\,GB GPU.
+\paragraph{Learning rate and batch size.} \Cref{tab:lr} shows a $3\times3$ grid of encoder learning rates
+($2\times10^{-6}$, $5\times10^{-6}$, $1\times10^{-5}$; the decoder always uses ten times the encoder rate) and
+batch sizes ($2$, $4$, $8$). Three things stand out. First, the official learning rate of $5\times10^{-6}$ with
+batch $4$ or $8$ is best ($0.0902$). Second, the highest learning rate hurts (up to $0.0974$) unless the batch is
+larger: a bigger batch gives a less noisy gradient, so it tolerates bigger steps. Third, batch $2$ is the noisiest
+and worst at the two higher learning rates. Across all nine settings, bf1$_\text{obj}$ only ranges from $0.149$ to
+$0.160$ and flying pixels from $0.572$ to $0.606$. So no learning rate or batch size makes the plain SiLog
+fine-tune reach the edge quality of the edge loss: the gain comes from the loss, not from tuning. We train
+everything with learning rate $5\times10^{-6}$ and batch $4$, which fits the 6\,GB GPU.
 
-\paragraph{Longer training.} Validation AbsRel is flat ($0.091$--$0.094$) from epoch $10$ on while training loss
-keeps falling, and further fine-tuning lowers iBims-1 accuracy, so we did not train longer than $20$ epochs.
+\paragraph{Longer training.} Validation AbsRel stays flat ($0.091$--$0.094$) from epoch $10$ on while the training
+loss keeps falling, and more fine-tuning lowers iBims-1 accuracy, so we did not train longer than $20$ epochs.
 
 \subsection{Main results}
 \label{sec:exp-main}
@@ -207,36 +216,39 @@ keeps falling, and further fine-tuning lowers iBims-1 accuracy, so we did not tr
     \bottomrule
   \end{tabular}}
   \caption{\textbf{Main results}: last-epoch weights, mean\,$\pm$\,std over three seeds (zero-shot is a single
-  model). s.-a.: scale-aligned. On NYU the edge loss keeps depth accuracy and improves every boundary metric well
-  beyond the seed spread. On unseen iBims-1 it still lowers flying pixels, but its edges are placed less precisely
-  (DBE accuracy). Zero-shot keeps the best boundaries everywhere.}
+  model). s.-a.: scale-aligned. On NYU the edge loss keeps depth accuracy and improves every edge metric by much more
+  than the seed spread. On unseen iBims-1 it still lowers flying pixels, but its edges are placed less precisely
+  (DBE accuracy). The zero-shot model keeps the best edges everywhere.}
   \label{tab:main}
 \end{table*}
 
-\Cref{tab:main} gives the test results. \textbf{Fine-tuning} on NYU halves AbsRel ($0.186 \rightarrow 0.092$) and
-raises $\delta_1$ from $0.74$ to $0.93$. Most of the zero-shot error is global scale: per-image scale alignment
-drops zero-shot NYU AbsRel from about $0.18$ to $0.07$. The price is boundary quality: boundary F1 falls from
-$0.175$ to $0.111$ and flying pixels rise from $0.489$ to $0.603$.
+\Cref{tab:main} gives the test results. We compare against the state-of-the-art baseline, Depth Anything~V2, both
+as released (zero-shot) and fine-tuned with its own loss (control).
 
-\textbf{The edge loss} wins back a significant part of that price at no depth cost. Against the control it raises
-boundary F1 by $0.012$ and object boundary F1 by $0.008$ and cuts flying pixels by $0.049$, between five and
-fifteen seed standard deviations; AbsRel, RMSE and $\delta_1$ are unchanged to the third decimal on both filled and raw ground
-truth (the RMSE difference of $0.001$\,m is significant by the paired test but smaller than the seed spread). The
-metric gains therefore come entirely from where the model puts depth at object boundaries.
+\paragraph{Fine-tuning} on NYU cuts AbsRel in half ($0.186 \rightarrow 0.092$) and raises $\delta_1$ from $0.74$ to
+$0.93$. Most of the zero-shot error is overall scale: scaling each image's prediction to the right size drops
+zero-shot NYU AbsRel from about $0.18$ to $0.07$. The price is edge quality: boundary F1 falls from $0.175$ to
+$0.111$ and flying pixels rise from $0.489$ to $0.603$.
 
-\textbf{On unseen iBims-1}, NYU fine-tuning improves metric AbsRel slightly ($0.162 \rightarrow 0.148$) but loses
-most of the boundary quality, and slightly worsens scale-aligned AbsRel ($0.069 \rightarrow 0.073$). The edge loss
+\paragraph{The edge loss} wins back a clear part of that price at no depth cost. Compared with the control, it
+raises boundary F1 by $0.012$ and object boundary F1 by $0.008$, and cuts flying pixels by $0.049$. That is five to
+fifteen times the seed standard deviation. AbsRel, RMSE and $\delta_1$ are the same to the third decimal on both
+filled and raw depth (the $0.001$\,m RMSE difference passes the paired test but is smaller than the seed spread). So
+the whole gain comes from where the model puts depth at object edges.
+
+\paragraph{On unseen iBims-1,} NYU fine-tuning improves metric AbsRel a little ($0.162 \rightarrow 0.148$) but loses
+most of the edge quality, and makes scale-aligned AbsRel slightly worse ($0.069 \rightarrow 0.073$). The edge loss
 again lowers flying pixels ($0.564 \rightarrow 0.539$), but its depth edges are placed less precisely: DBE accuracy
-worsens from $1.91$ to $2.23$ pixels and boundary F1 drops slightly. Our reading is that the loss teaches a sharper
-step at the edges NYU's detector masks mark, which removes the in-between values counted as flying, but the step
-can land a pixel or two from the true edge in a new domain. We report this as a limitation.
+gets worse, from $1.91$ to $2.23$ pixels, and boundary F1 drops slightly. Our reading is that the loss teaches a
+sharper jump at the edges that the masks mark, which removes the in-between values counted as flying, but in a new
+domain the jump can land a pixel or two from the true edge. We list this as a limitation.
 
-\paragraph{Checkpoint selection hides the effect.} Our first test run used, as is common, the checkpoint with the
-best validation AbsRel for each seed. Those checkpoints came from epochs $11$ to $19$, and the seed standard
-deviation of boundary F1 was $0.007$, larger than the method's gain ($+0.003$); only the flying-pixel reduction
-($-0.031$) cleared the noise. Re-training all six runs and evaluating the weights after the last epoch reduced the
-seed spread three- to eightfold and revealed the boundary gains in \cref{tab:main} (\cref{tab:ckpt}). Validation AbsRel is flat over
-the last ten epochs, so selecting on it mostly adds noise to every other metric.
+\paragraph{Picking checkpoints hides the effect.} Our first test run used, as is common, the checkpoint with the best
+validation AbsRel for each seed. Those checkpoints came from epochs $11$ to $19$, and the seed standard deviation of
+boundary F1 was $0.007$, larger than the method's gain ($+0.003$); only the drop in flying pixels ($-0.031$) stood
+out from the noise. Re-training all six runs and using the weights after the last epoch cut the seed spread three-
+to eightfold and revealed the gains in \cref{tab:main} (\cref{tab:ckpt}). Validation AbsRel is flat over the last ten
+epochs, so picking on it mostly adds noise to every other metric.
 
 \begin{table}[t]
   \centering
@@ -253,9 +265,9 @@ the last ten epochs, so selecting on it mostly adds noise to every other metric.
       & Method & \textbf{0.123}\pmstd{.001} & \textbf{0.157}\pmstd{.002} & \textbf{0.554}\pmstd{.003} \\
     \bottomrule
   \end{tabular}}
-  \caption{\textbf{Checkpoint selection} (NYU test, three seeds). Choosing each seed's best-validation-AbsRel epoch
-  (epochs $11$--$19$) makes the boundary metrics noisy enough to hide the method's gain; comparing the last-epoch
-  weights cuts the seed spread three- to eightfold.}
+  \caption{\textbf{Checkpoint picking} (NYU test, three seeds). Using each seed's best-validation epoch (epochs
+  $11$--$19$) makes the edge metrics noisy enough to hide the method's gain. Using the last-epoch weights cuts the
+  seed spread three- to eightfold.}
   \label{tab:ckpt}
 \end{table}
 
@@ -277,25 +289,25 @@ the last ten epochs, so selecting on it mostly adds noise to every other metric.
     \bottomrule
   \end{tabular}}
   \caption{\textbf{DIODE indoor} ($325$ unseen images; three seeds, seed std $\le 0.001$ unless shown). Scale is
-  median GT\,/\,median prediction ($1$ = correct size). All models predict DIODE rooms too small, and NYU
-  fine-tuning makes it worse; it improves the shape (scale-aligned AbsRel) but not the size. The edge loss lowers
-  flying pixels here too. $\alpha$: WiSE-FT blend (\cref{sec:exp-wise}).}
+  median true depth\,/\,median prediction ($1$ = correct size). All models predict DIODE rooms too small, and NYU
+  fine-tuning makes it worse. Fine-tuning improves the shape (scale-aligned AbsRel) but not the size. The edge loss
+  lowers flying pixels here too. $\alpha$: WiSE-FT mixing weight (\cref{sec:exp-wise}).}
   \label{tab:diode}
 \end{table}
 
-\paragraph{DIODE.} \Cref{tab:diode} adds a second unseen benchmark with larger rooms. Every model predicts the rooms
-too small, and NYU fine-tuning makes this worse (scale $1.26 \rightarrow 1.39$): the model learns NYU's typical room
-size. Metric AbsRel therefore barely moves, while the scale-aligned AbsRel, which measures shape only, improves from
-$0.110$ to $0.104$. The edge loss lowers flying pixels at every blend weight by $0.006$--$0.010$ ($p < 10^{-4}$,
-seed std $\le 0.004$) at equal scale-aligned AbsRel ($p > 0.6$). Boundary F1 collapses with fine-tuning on DIODE
-($0.066 \rightarrow 0.016$), much more than on NYU; DIODE's laser depth has sharp edges, and we suspect the
-inpainted NYU training target teaches soft ones, though we have not tested this.
+\paragraph{DIODE.} \Cref{tab:diode} adds a second unseen dataset with larger rooms. Every model predicts the rooms
+too small, and NYU fine-tuning makes this worse (scale $1.26 \rightarrow 1.39$) because the model learns NYU's
+typical room size. Metric AbsRel therefore barely moves, while scale-aligned AbsRel, which only measures shape,
+improves from $0.110$ to $0.104$. The edge loss lowers flying pixels at every mixing weight by $0.006$--$0.010$
+($p < 10^{-4}$, seed std $\le 0.004$) with the same scale-aligned AbsRel ($p > 0.6$). Boundary F1 collapses with
+fine-tuning on DIODE ($0.066 \rightarrow 0.016$), much more than on NYU. DIODE's laser depth has sharp edges, and we
+suspect the smoothed NYU training target teaches soft ones, though we have not tested this.
 
-\paragraph{Where it helps.} \Cref{tab:class} pools NYU validation pixels by the YOLO class of the nearest object
-(three seeds per group). The edge loss lowers flying pixels most around large furniture with long, straight
-occluding edges, above all beds ($0.621 \rightarrow 0.520$). People are the class that fine-tuning damages most
-(zero-shot $0.452$, control $0.655$), and the edge loss does not help them ($0.682$): NYU contains only $40$ people
-in validation and few in training, and their outlines are irregular and often against nearby furniture.
+\paragraph{Where it helps.} \Cref{tab:class} groups NYU validation pixels by the YOLO class of the nearest object
+(three seeds per model). The edge loss helps most around large furniture with long, straight edges, above all beds
+($0.621 \rightarrow 0.520$). People are the class that fine-tuning hurts most (zero-shot $0.452$, control $0.655$),
+and the edge loss does not help them ($0.682$). NYU has only $40$ people in validation and few in training, and
+their outlines are irregular and often against nearby furniture.
 
 \begin{table}[t]
   \centering
@@ -316,31 +328,35 @@ in validation and few in training, and their outlines are irregular and often ag
   \label{tab:class}
 \end{table}
 
-\subsection{Blending zero-shot and fine-tuned weights}
+\subsection{Mixing original and fine-tuned weights}
 \label{sec:exp-wise}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig/wise.pdf}
-  \caption{\textbf{WiSE-FT blends} $\theta_\alpha = (1-\alpha)\,\theta_\text{zero-shot} + \alpha\,\theta_\text{fine-tuned}$
-  for $\alpha \in \{0, 0.25, 0.5, 0.75, 1\}$ (mean of three seeds). On NYU the method's curve lies below the
-  control's at every $\alpha$: same accuracy, fewer flying pixels. On iBims-1 intermediate blends beat both
-  endpoints in AbsRel.}
+  \caption{\textbf{WiSE-FT mixes} $\theta_\alpha = (1-\alpha)\,\theta_\text{zero-shot} + \alpha\,\theta_\text{fine-tuned}$
+  for $\alpha \in \{0, 0.25, 0.5, 0.75, 1\}$ (mean of three seeds). On NYU the method's curve is below the
+  control's at every $\alpha$: same accuracy, fewer flying pixels. On iBims-1, mixes in the middle beat both ends in
+  AbsRel.}
   \label{fig:wise}
 \end{figure}
 
-Following WiSE-FT~\cite{wortsman2022wiseft}, we interpolate every weight between the zero-shot checkpoint and each
-fine-tuned run, $\theta_\alpha = (1-\alpha)\,\theta_0 + \alpha\,\theta_1$, for $\alpha \in \{0.25, 0.5, 0.75\}$,
-giving $18$ new models without any training. \Cref{fig:wise} plots accuracy against flying pixels.
-Blending moves smoothly along the trade-off between in-domain accuracy and boundary quality, and three findings
-stand out. First, \emph{the edge loss and blending add up}: at every $\alpha$ the method has the same AbsRel as the
-control and $0.03$--$0.05$ fewer flying pixels on NYU ($0.02$--$0.03$ on iBims-1). Second, \emph{intermediate blends
-generalise best}: on iBims-1 both $\alpha = 0.5$ blends reach AbsRel $0.134$, better than fine-tuned ($0.148$) and
-zero-shot ($0.162$), and on DIODE the $\alpha = 0.5$ blends give the best scale-aligned AbsRel ($0.102$,
-\cref{tab:diode}). Third, blending removes the method's iBims-1 boundary-F1 deficit. Chosen on NYU validation, the
-method at $\alpha = 0.75$ is a good operating point: it keeps $91\%$ of the validation AbsRel gain of full
-fine-tuning, and against the plain fine-tune it gives NYU test boundary F1 $0.146$ vs $0.111$, flying $0.542$ vs
-$0.603$, and better iBims-1 AbsRel ($0.138$ vs $0.148$), at NYU test AbsRel $0.100$ vs $0.092$.
+Following WiSE-FT~\cite{wortsman2022wiseft}, we mix every weight of the zero-shot model with each fine-tuned run:
+\begin{equation}
+  \theta_\alpha = (1-\alpha)\,\theta_0 + \alpha\,\theta_1,
+\end{equation}
+where $\theta_0$ are the zero-shot weights, $\theta_1$ the fine-tuned weights, and $\alpha \in \{0.25, 0.5, 0.75\}$
+the mixing weight ($\alpha = 0$ is zero-shot, $\alpha = 1$ is fully fine-tuned). This gives $18$ new models with no
+extra training. \Cref{fig:wise} plots accuracy against flying pixels. Mixing moves smoothly between NYU accuracy and
+edge quality, and three findings stand out. First, \emph{the edge loss and mixing add up}: at every $\alpha$ the
+method has the same AbsRel as the control and $0.03$--$0.05$ fewer flying pixels on NYU ($0.02$--$0.03$ on
+iBims-1). Second, \emph{mixes in the middle generalise best}: on iBims-1 both $\alpha = 0.5$ mixes reach AbsRel
+$0.134$, better than fine-tuned ($0.148$) and zero-shot ($0.162$), and on DIODE the $\alpha = 0.5$ mixes give the
+best scale-aligned AbsRel ($0.102$, \cref{tab:diode}). Third, mixing removes the method's boundary-F1 deficit on
+iBims-1. Chosen on NYU validation, the method at $\alpha = 0.75$ is a good setting. It keeps $91\%$ of the
+validation AbsRel gain of full fine-tuning. Compared with the plain fine-tune, it gives NYU test boundary F1 $0.146$
+vs $0.111$, flying pixels $0.542$ vs $0.603$, and better iBims-1 AbsRel ($0.138$ vs $0.148$), at NYU test AbsRel
+$0.100$ vs $0.092$.
 
 \subsection{3D scenes and people in 3D}
 \label{sec:exp-3d}
@@ -348,21 +364,24 @@ $0.603$, and better iBims-1 AbsRel ($0.138$ vs $0.148$), at NYU test AbsRel $0.1
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{fig/scene.jpg}
-  \caption{\textbf{Labelled single-image 3D scene} (NYU val 000920, final method model): input photo, predicted metric
-  depth, and the detected objects with their distances. Each object is also saved as its own point cloud with a
-  3D position and size.}
+  \caption{\textbf{Labelled single-image 3D scene} (NYU val 000920, final model): input photo, predicted metric
+  depth, and the detected objects with their distances. Each object is also saved as its own point cloud with a 3D
+  position and size.}
   \label{fig:scene}
 \end{figure*}
 
-\paragraph{Labelled scenes and novel views.} \Cref{fig:scene} shows the scene output for one validation image; each
-detected object (here a bed at $2.3$\,m and a TV at $3.5$\,m) becomes a separate point cloud. Rendering the clouds
-from rotated virtual cameras (\cref{fig:teaser}) makes the effect of the loss visible: on the three validation
-images where it changes flying pixels most, the fraction drops from $0.45$ to $0.17$ (bedroom 000921), $0.70$ to
-$0.50$ and $0.45$ to $0.29$. These are best cases, chosen for illustration. A bathroom (000500, \cref{fig:failure}) is a failure case: every model, zero-shot included, leaves long streaks of
-flying points along the edge of the open door in the foreground, and the fine-tuned models place the reflection in
-the mirror behind the wall, as if it were a second room. The edge loss lowers the flying fraction only slightly
-here ($0.50 \rightarrow 0.47$): YOLO's COCO classes include neither doors nor mirrors, so the loss has no mask
-edge to act on, and the scene parser even lists the two people reflected in the mirror as persons $4.2$\,m away.
+\paragraph{Labelled scenes and new views.} \Cref{fig:scene} shows the scene output for one validation image. Each
+detected object (here a bed at $2.3$\,m and a TV at $3.5$\,m) becomes a separate point cloud. Viewing the point
+clouds from a turned virtual camera (\cref{fig:teaser}) makes the effect of the loss easy to see. On the three
+validation images where it changes flying pixels most, the flying fraction drops from $0.45$ to $0.17$ (bedroom
+000921), from $0.70$ to $0.50$, and from $0.45$ to $0.29$. These are best cases, chosen to illustrate the effect.
+
+\paragraph{Failure case.} A bathroom (000500, \cref{fig:failure}) shows where the method fails. Every model,
+zero-shot included, leaves long streaks of flying points along the edge of the open door in front. The fine-tuned
+models also place the reflection in the mirror behind the wall, as if it were a second room. The edge loss lowers
+the flying fraction only slightly here ($0.50 \rightarrow 0.47$): YOLO's COCO classes include neither doors nor
+mirrors, so the loss has no mask edge to work on. The scene parser even lists the two people reflected in the mirror
+as people $4.2$\,m away.
 
 \begin{figure*}[t]
   \centering
@@ -381,8 +400,8 @@ edge to act on, and the scene parser even lists the two people reflected in the 
   \centering
   \includegraphics[width=\linewidth]{fig/tracking.jpg}
   \caption{\textbf{People in 3D} (TUM \texttt{walking\_xyz}, method model): tracked people with ID and predicted
-  distance, the predicted depth, and a top-down map of the room in which dots are positions from our depth (with
-  trails) and rings are positions from the Kinect.}
+  distance, the predicted depth, and a top-down map of the room. Dots are positions from our depth (with trails);
+  rings are positions from the Kinect.}
   \label{fig:tracking}
 \end{figure*}
 
@@ -409,24 +428,24 @@ edge to act on, and the scene parser even lists the two people reflected in the 
     \bottomrule
   \end{tabular}}
   \caption{\textbf{Depth on people} (TUM RGB-D, metric, scored against Kinect depth; seed-0 models). Distance error
-  is the per-person, per-frame error of the median depth over the person's mask.}
+  is the error of the median depth over each person's mask, per person and per frame.}
   \label{tab:tum}
 \end{table}
 
 We run the pipeline of \cref{sec:to3d} on three TUM sequences and score each frame against the Kinect depth
-(\cref{tab:tum}, \cref{fig:tracking}). NYU fine-tuning cuts the per-person distance error from about $0.64$\,m
-to $0.13$--$0.27$\,m, enough to place people correctly on a room-scale map. The edge loss lowers flying pixels
-around people on all three sequences ($-0.01$ to $-0.05$) and ties the control on depth. As on NYU, zero-shot keeps
-the cleanest outlines but has the wrong scale.
+(\cref{tab:tum}, \cref{fig:tracking}). NYU fine-tuning cuts the error in each person's distance from about
+$0.64$\,m to $0.13$--$0.27$\,m, which is enough to place people correctly on a room-sized map. The edge loss lowers
+flying pixels around people on all three sequences ($-0.01$ to $-0.05$) and ties the control on depth. As on NYU,
+zero-shot keeps the cleanest outlines but has the wrong scale.
 
-\paragraph{Keeping identities apart.} A 3D trajectory is only useful if each track follows one person. Each TUM
-sequence shows the same two men, so the ideal tracker uses two IDs. We hand-labelled who is who: detections are first
-linked into short tracklets by a cautious IoU rule (link only mutual best matches with IoU $> 0.5$ and no rival above
-$0.3$), and every tracklet of at least $10$ frames was assigned to person A or B from a sheet of its crops; tracklets
-we could not identify (blurred faces, one tracklet that switched people) were left out, keeping $83$--$98\%$ of
-detections. All trackers receive the same YOLO11s-seg boxes, and we report identity F1~\cite{ristani2016idf1}
-under the best one-to-one assignment of tracks to people, and the share of detections filed under the other
-person's ID (wrong merges). We tuned on the first three sequences and then labelled three more as a held-out test.
+\paragraph{Keeping identities apart.} A 3D path is only useful if each track follows one person. Each TUM sequence
+shows the same two men, so a perfect tracker uses two IDs. We labelled by hand who is who. First, detections are
+linked into short pieces (tracklets) by a careful overlap rule: link only boxes that are each other's best match with
+IoU $> 0.5$ and no rival above $0.3$. Then every tracklet of at least $10$ frames was assigned to person A or B by
+looking at its crops. Tracklets we could not identify (blurred faces, one tracklet that switched people) were left
+out, which keeps $83$--$98\%$ of detections. All trackers get the same YOLO11s-seg boxes. We report identity
+F1~\cite{ristani2016idf1} under the best one-to-one match of tracks to people, and the share of detections given
+the other person's ID (wrong merges). We tuned on the first three sequences and then labelled three more as a test.
 
 \begin{table}[t]
   \centering
@@ -448,34 +467,33 @@ person's ID (wrong merges). We tuned on the first three sequences and then label
     BoT-SORT + OSNet, thr.\ 0.45 & 0.85 & 34\% & \textbf{0.83} & 0\% \\
     \bottomrule
   \end{tabular}}
-  \caption{\textbf{Tracker identity evaluation} on hand-labelled TUM sequences. IDF1 is the mean over sequences;
+  \caption{\textbf{Tracker identity test} on hand-labelled TUM sequences. IDF1 is the mean over sequences;
   ``wrong'' is the worst per-sequence share of detections given the other person's ID. A dedicated person-ReID
-  network (OSNet) with ungated appearance matching keeps the two people apart; ReID on detector features merges
-  them.}
+  network (OSNet) keeps the two people apart; ReID on YOLO's own features merges them.}
   \label{tab:tracking}
 \end{table}
 
-\Cref{tab:tracking} summarises the result. Motion-only trackers split each person into several IDs whenever they
-leave the view or are occluded (identity F1 $0.58$--$0.64$). The re-identification built into the Ultralytics
-BoT-SORT compares YOLO's own features, which cannot tell the two men apart: its higher identity F1 comes from giving
-one man's ID to the other, $20$--$28\%$ of detections on the walking sequences. A dedicated person-ReID network,
-OSNet-x1.0~\cite{zhou2019osnet} trained on MSMT17~\cite{wei2018msmt17} (via BoxMOT~\cite{brostrom2024boxmot}),
-fixes this, but only once appearance matching is allowed for boxes that do not overlap the lost track and lost
-tracks are kept for $10$\,s; with the default overlap gating, OSNet gives exactly the motion-only result on the
-walking sequences, because a person who re-enters elsewhere in the frame is never compared by appearance. The
-appearance threshold trades ID splits against wrong merges: $0.35$ raises identity F1 from $0.58$ to $0.81$ on the
-held-out sequences with at most $5\%$ wrong detections, whereas $0.45$ is marginally better on held-out data but
-merges the two men on \texttt{walking\_halfsphere} ($34\%$). Since a merge corrupts a trajectory more than a split,
-our demo uses $0.35$. The depth scores of \cref{tab:tum} do not depend on the tracker.
+\Cref{tab:tracking} gives the results. Motion-only trackers split each person into several IDs whenever the person
+leaves the view or is hidden (identity F1 $0.58$--$0.64$). The ReID built into the Ultralytics BoT-SORT compares
+YOLO's own features, which cannot tell the two men apart. Its higher identity F1 comes from giving one man's ID to
+the other, on $20$--$28\%$ of detections in the walking sequences. A dedicated person-ReID network,
+OSNet-x1.0~\cite{zhou2019osnet} trained on MSMT17~\cite{wei2018msmt17} (through BoxMOT~\cite{brostrom2024boxmot}),
+fixes this, but only after two changes: appearance matching must be allowed for boxes that do not overlap the lost
+track, and lost tracks must be kept for $10$\,s. With the default overlap check, OSNet gives exactly the motion-only
+result on the walking sequences, because a person who comes back elsewhere in the frame is never compared by
+appearance. The appearance threshold trades ID splits against wrong merges. A threshold of $0.35$ raises identity F1
+from $0.58$ to $0.81$ on the held-out sequences with at most $5\%$ wrong detections. A threshold of $0.45$ is
+slightly better on held-out data but merges the two men on \texttt{walking\_halfsphere} ($34\%$). A merge ruins a
+path more than a split does, so our demo uses $0.35$. The depth scores in \cref{tab:tum} do not depend on the
+tracker.
 
 \subsection{Limitations}
 \label{sec:limitations}
-The edge loss improves boundaries on NYU, where its masks and sensor come from, but on iBims-1 its edges are placed
-less precisely, and fine-tuning in general costs boundary quality on unseen data; zero-shot Depth Anything~V2 keeps
-the best boundaries everywhere, and our gains are relative to a standard fine-tune. Fine-tuning also biases the
-predicted room size towards NYU's small rooms (DIODE). We trained only the Small model on one dataset of $703$
-images; whether the effect grows or shrinks with larger models and data is open. The loss supervises only edges
-that the detector finds and the Kinect measures, so it cannot help classes YOLO does not know or thin structures
-the sensor misses, and it does not help people on NYU. Novel-view examples are chosen best cases. The tracker
-study covers two people in one office with our own labels, and \texttt{walking\_rpy}, with fast camera roll, is
-still hard (identity F1 $0.54$).
+The edge loss improves edges on NYU, where its masks and sensor come from, but on iBims-1 its edges are placed less
+precisely. Fine-tuning in general hurts edges on new data: zero-shot Depth Anything~V2 keeps the best edges
+everywhere, and our gains are relative to a standard fine-tune. Fine-tuning also makes the model expect NYU's small
+rooms (DIODE). We trained only the Small model on one dataset of $703$ images; whether the effect grows or shrinks
+with larger models and more data is unknown. The loss only supervises edges that the detector finds and the Kinect
+measures, so it cannot help with classes YOLO does not know or thin objects the sensor misses, and it does not help
+people on NYU. The new-view examples are chosen best cases. The tracker study covers two people in one office with
+our own labels, and \texttt{walking\_rpy}, with fast camera roll, is still hard (identity F1 $0.54$).

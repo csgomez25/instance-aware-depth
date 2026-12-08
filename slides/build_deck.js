@@ -1,4 +1,4 @@
-// Builds slides/RGB-D_Scene_talk.pptx (15-minute final talk). Run from the repo root:
+// Built an EARLIER DRAFT of the talk; the final deck is slides/RGB-D_Scene_talk.pptx. Running this overwrites it. Run from the repo root:
 //   NODE_PATH=<dir with pptxgenjs> node slides/build_deck.js
 // Images come from slides/assets (made from results/ and paper/fig). Numbers match the paper.
 const path = require("path");

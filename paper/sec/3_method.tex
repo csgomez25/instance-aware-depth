@@ -22,93 +22,117 @@
     \draw[arr, dashed] (depth) -- (loss);
     \draw[arr, dashed] (gt) -- (loss);
   \end{tikzpicture}
-  \caption{\textbf{Training setup.} Depth Anything~V2 maps an RGB image to metric depth. During fine-tuning
-  (dashed), YOLO11 instance masks and the raw Kinect depth define the edge loss $\mathcal{L}_\text{edge}$, added
-  to the standard SiLog loss on the filled depth. At test time only the top row runs.}
+  \caption{\textbf{Training setup.} Depth Anything~V2 turns an RGB image into metric depth. During fine-tuning
+  (dashed parts), YOLO11 masks and the raw Kinect depth give the edge loss $\mathcal{L}_\text{edge}$, which is
+  added to the standard SiLog loss. At test time only the top row runs.}
   \label{fig:pipeline}
 \end{figure}
 
+\Cref{fig:pipeline} shows the whole system. The network is the unchanged Depth Anything~V2 model. Our change is
+in the training loss: a new edge term that uses object masks. We first describe the baseline, then the new loss,
+then a decoder change we also tried, and finally how we turn depth into 3D scenes.
+
 \subsection{Baseline: Depth Anything V2}
 \label{sec:baseline}
-Our baseline is the Small variant of Depth Anything~V2~\cite{yang2024depthv2} with its released metric
-indoor checkpoint (fine-tuned by the authors on Hypersim~\cite{roberts2021hypersim}, output range $0$--$20$\,m).
-The \textbf{input} is an RGB image, resized so that its short side is $518$ pixels (a multiple of the $14$-pixel
-patch size) and normalised with ImageNet statistics. The \textbf{encoder} is a DINOv2~\cite{oquab2024dinov2} ViT-S/14
-($24.8$M parameters total with the decoder): $12$ transformer blocks of width $384$. Tokens from four
-intermediate blocks are passed to a \textbf{DPT decoder}~\cite{ranftl2021dpt}, which reassembles them into
-feature maps at $1/4$ to $1/32$ of the input resolution, fuses them coarse-to-fine with residual convolution
-units, and upsamples to full resolution. The head ends in a sigmoid scaled by the maximum depth, so the
-\textbf{output} is a dense metric depth map $\hat D \in (0, 20)^{H\times W}$ in metres, bilinearly resized to the
-input image size. Back-projecting pixel $(u, v)$ with depth $z = \hat D(u,v)$ and intrinsics
-$(f_x, f_y, c_x, c_y)$ gives the 3D point $\big((u - c_x) z / f_x,\ (v - c_y) z / f_y,\ z\big)$.
+Our baseline is the Small version of Depth Anything~V2~\cite{yang2024depthv2}, a state-of-the-art depth model,
+using its released metric indoor weights (fine-tuned by the authors on Hypersim~\cite{roberts2021hypersim},
+predicting depths from $0$ to $20$\,m).
 
-We use the model in two ways: \emph{zero-shot} (the released checkpoint as is) and \emph{fine-tuned} on NYU. The
-fine-tuned control is trained with the model's original loss, the scale-invariant log loss~\cite{eigen2014depth}
+\paragraph{Input.} One RGB image. It is resized so its short side is $518$ pixels (a multiple of the $14$-pixel
+patch size) and normalised with the ImageNet mean and standard deviation.
+
+\paragraph{Architecture.} The \textbf{encoder} is a DINOv2~\cite{oquab2024dinov2} ViT-S/14 with $12$
+transformer blocks of width $384$. The whole model
+has $24.8$M parameters. Features from four of the blocks go to a \textbf{DPT decoder}~\cite{ranftl2021dpt}, which
+turns them into feature maps at $1/4$ to $1/32$ of the input size, merges them from coarse to fine with small
+residual convolution blocks, and upsamples to full size. The last layer is a sigmoid multiplied by the maximum depth
+($20$\,m).
+
+\paragraph{Output.} A dense metric depth map $\hat D \in (0, 20)^{H\times W}$ in metres, resized back to the
+input image size. To make a point cloud, pixel $(u, v)$ with predicted depth $z = \hat D(u,v)$ becomes the 3D point
 \begin{equation}
-  \mathcal{L}_\text{SiLog} = \sqrt{\frac{1}{|V|}\sum_{p\in V} g_p^2 - \frac{\lambda_s}{|V|^2}\Big(\sum_{p\in V} g_p\Big)^2},
+  \big(x, y, z\big) = \Big(\frac{(u - c_x)\, z}{f_x},\ \frac{(v - c_y)\, z}{f_y},\ z\Big),
+\end{equation}
+where $f_x, f_y$ are the camera's focal lengths in pixels and $(c_x, c_y)$ is the image center. Each pixel moves
+along its own camera ray, so a wrong depth on an edge pixel puts that point in empty space.
+
+\paragraph{Baseline loss.} We use the model in two ways: \emph{zero-shot} (the released weights, no training) and
+\emph{fine-tuned} on NYU. The fine-tuned control model is trained with the model's original loss, the
+scale-invariant log loss~\cite{eigen2014depth}:
+\begin{equation}
+  \mathcal{L}_\text{SiLog} = \sqrt{\frac{1}{|V|}\sum_{p\in V} g_p^2 - \frac{\lambda_s}{|V|^2}\Big(\sum_{p\in V} g_p\Big)^2}.
   \label{eq:silog}
 \end{equation}
-with $g_p = \log D^f_p - \log \hat D_p$,
-$D^f$ NYU's filled depth, $V$ the pixels with $0.001 < D^f_p < 10$\,m, and $\lambda_s = 0.5$ as in Depth
-Anything~V2. With $\lambda_s < 1$ the loss is only partly scale-invariant, which is how the model learns metric
-scale.
+Here $p$ is a pixel; $g_p = \log D^f_p - \log \hat D_p$ is the log-depth error at $p$; $D^f$ is NYU's filled
+ground-truth depth; $\hat D$ is the prediction; $V$ is the set of valid pixels ($0.001 < D^f_p < 10$\,m) and
+$|V|$ their number; and $\lambda_s = 0.5$ as in Depth Anything~V2. With $\lambda_s < 1$ the loss is only partly
+scale-invariant, which is how the model learns metric scale.
 
-\subsection{Instance-aware edge loss}
+\subsection{Our novelty: the instance-aware edge loss}
 \label{sec:edge-loss}
-Let $M$ be an instance map for the training image, with $M_p = k$ if pixel $p$ belongs to the $k$-th instance
-and $M_p = 0$ for background; it is computed once per image by YOLO11s-seg (confidence $\ge 0.25$, masks painted
-largest first so that small objects in front keep their pixels). Let $D^r$ be the \emph{raw} Kinect depth, which
-has holes but no inpainted values, and $R$ the set of pixels where it is valid. For a set of offsets
-$\Delta = \{1, 3, 6\}$ pixels we collect all horizontal and vertical pixel pairs that cross an instance boundary
-and are measured on both sides:
+\paragraph{Inputs to the loss.} For each training image we compute an instance map $M$ once, with YOLO11s-seg
+(confidence $\ge 0.25$). $M_p = k$ if pixel $p$ belongs to the $k$-th detected object, and $M_p = 0$ for
+background. Masks are painted largest first, so small objects in front keep their pixels. $D^r$ is the \emph{raw}
+Kinect depth: it has holes, but none of its values are filled in. $R$ is the set of pixels where $D^r$ is valid.
+
+\paragraph{Pixel pairs.} We look at pairs of pixels that sit on opposite sides of an object outline. For offsets
+$\Delta = \{1, 3, 6\}$ pixels, the set of pairs is
 \begin{equation}
   \begin{aligned}
   \mathcal{P} = \big\{ (p, q) :\ & q = p + d\,e,\ d \in \Delta,\ e \in \{e_x, e_y\}, \\
-                                & M_p \neq M_q,\ p, q \in R \big\}.
+                                & M_p \neq M_q,\ p, q \in R \big\},
   \end{aligned}
 \end{equation}
-The edge loss asks the predicted log-depth step across each pair to equal the measured one:
+where $e_x$ and $e_y$ are one-pixel steps to the right and down, $d$ is the distance between the two pixels,
+$M_p \neq M_q$ means the two pixels belong to different objects (so the pair crosses an outline), and
+$p, q \in R$ means the sensor measured both of them.
+
+\paragraph{The loss.} For each pair, the predicted log-depth jump must equal the measured one:
 \begin{equation}
   \mathcal{L}_\text{edge} = \frac{1}{|\mathcal{P}|} \sum_{(p,q)\in\mathcal{P}}
-  \Big| \big(\log \hat D_p - \log \hat D_q\big) - \big(\log D^r_p - \log D^r_q\big) \Big|.
+  \Big| \big(\log \hat D_p - \log \hat D_q\big) - \big(\log D^r_p - \log D^r_q\big) \Big|,
   \label{eq:edge}
 \end{equation}
-The training loss is $\mathcal{L} = \mathcal{L}_\text{SiLog} + \lambda_\text{edge}\,\mathcal{L}_\text{edge}$.
+where $|\mathcal{P}|$ is the number of pairs, the first bracket is the predicted jump and the second is the
+measured jump. The full training loss is
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_\text{SiLog} + \lambda_\text{edge}\,\mathcal{L}_\text{edge},
+\end{equation}
+where $\lambda_\text{edge}$ sets how much the edge term counts (we use $1$).
 
-Four design choices matter. (i) \emph{Raw depth only:} the term never learns from inpainted values, which are
-smooth across exactly the edges we care about. (ii) \emph{Scale invariance:} multiplying $\hat D$ by any constant
-leaves \cref{eq:edge} unchanged, so the term only shapes the depth map and cannot pull against SiLog over the
-global scale. (iii) \emph{Step, not contour:} a mask boundary is not always a depth discontinuity (a picture on a
-wall, a cup resting on a table); because the target is the measured step, the loss asks for a jump where there is
-one and for continuity where there is none. (iv) \emph{Several offsets:} with $d = 1$ alone the term only sees
-pixels touching the boundary; $d = 3, 6$ also constrain the few pixels around it that form the flying ``curtain''.
-The L1 penalty keeps the term robust to sensor noise and mask errors.
+\paragraph{Why it is built this way.} (i) \emph{Raw depth only:} the term never learns from filled-in values,
+which are smooth across exactly the edges we care about. (ii) \emph{Scale does not matter:} multiplying $\hat D$
+by any constant leaves \cref{eq:edge} unchanged, so the term only shapes the edges and never fights SiLog over the
+overall scale. (iii) \emph{Match the jump, not just the outline:} an outline is not always a depth jump (a picture
+on a wall, a cup on a table). Because the target is the measured jump, the loss asks for a jump where there is one
+and for no jump where there is none. (iv) \emph{Several offsets:} with $d = 1$ alone, the loss only sees pixels
+touching the outline. Offsets of $3$ and $6$ also cover the nearby pixels that form the flying ``curtain''. The
+absolute value (L1) keeps the loss robust to sensor noise and mask mistakes.
 
-\paragraph{Per-object term (ablated).}
-We also tried a second term, a fully scale-invariant log loss ($\lambda_s = 1$, the standard deviation of the log
-error) computed inside each instance with at least $100$ valid pixels and averaged over instances, so that each
-object's shape is right even when its scale is off. It had no effect on boundaries (\cref{sec:exp-ablation}) and is
-not part of the final method.
+\paragraph{Per-object term (tested, dropped).} We also tried a second term: a fully scale-invariant log loss
+($\lambda_s = 1$ in \cref{eq:silog}) computed inside each object with at least $100$ valid pixels, averaged over
+objects. The goal was to get each object's shape right even if its scale was off. It did not change the edges
+(\cref{sec:exp-ablation}), so it is not part of the final method.
 
-\subsection{Decoder variant (ablated)}
+\subsection{Decoder change (tested, dropped)}
 \label{sec:decoder}
-A natural alternative is to give the masks to the network rather than to the loss. We add an edge branch to the
-decoder: the binary map of pixels within $3$ pixels of an instance-id change passes through a $3\times 3$
-convolution ($1 \rightarrow 16$ channels), a ReLU and a second $3\times 3$ convolution ($16 \rightarrow 32$), and is
-added to the full-resolution decoder features right before the final output block. The last convolution is
-initialised to zero, so training starts exactly from the pretrained model. Unlike the loss, this variant needs
-masks at test time. It did not help (\cref{sec:exp-ablation}).
+Instead of putting the masks in the loss, we could give them to the network. We added a small edge branch to the
+decoder. Its input is a binary map of pixels within $3$ pixels of an object outline. It passes through a $3\times3$
+convolution ($1 \rightarrow 16$ channels), a ReLU, and a second $3\times3$ convolution ($16 \rightarrow 32$), and
+is added to the full-size decoder features just before the output layer. The last convolution starts at zero, so
+training starts from exactly the pretrained model. Unlike the loss, this version needs masks at test time. It did
+not help (\cref{sec:exp-ablation}).
 
 \subsection{From depth to 3D scenes and people}
 \label{sec:to3d}
-\paragraph{Labelled 3D scenes.} For a single image we predict depth with the fine-tuned model, run YOLO11s-seg,
-and back-project. Each instance becomes its own point cloud with its class, confidence, distance (median depth over
-the mask) and 3D extent ($5$th to $95$th percentile of its points along each axis, so that remaining flying points
-do not inflate the size). The result is written as coloured and per-object-labelled PLY files plus a JSON list of
-objects (\cref{fig:scene}).
+\paragraph{Labelled 3D scenes.} For one image we predict depth with the fine-tuned model, run YOLO11s-seg, and turn
+the pixels into 3D points. Each detected object becomes its own point cloud with its class, confidence, distance
+(the median depth inside its mask) and 3D size (the 5th to 95th percentile of its points along each axis, so any
+remaining flying points do not make it look bigger). We save coloured point clouds, one point cloud per object,
+and a JSON list of objects (\cref{fig:scene}).
 
-\paragraph{People in 3D.} For video we detect people in each frame with YOLO11s-seg, link detections into tracks
-(\cref{sec:exp-tracking}), and place each tracked person at $(x, z)$: $z$ is the median predicted depth inside
-the person's mask, and $x$ back-projects the mask's mean column at that depth. Over time this gives each person a
-trajectory on a top-down map of the room (\cref{fig:tracking}). Depth is predicted per frame, without temporal
-smoothing.
+\paragraph{People in 3D.} For video, we detect people in each frame with YOLO11s-seg, link the detections into
+tracks (\cref{sec:exp-tracking}), and place each person on a top-down map at $(x, z)$. Here $z$ is the median
+predicted depth inside the person's mask, and $x$ comes from the mask's mean column at that depth. Over time this
+gives each person a path through the room (\cref{fig:tracking}). Depth is predicted for each frame on its own,
+with no smoothing over time.

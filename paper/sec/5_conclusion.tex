@@ -1,19 +1,24 @@
 \section{Conclusion}
 \label{sec:conclusion}
-Fine-tuning a depth foundation model on a small indoor dataset makes its depth more accurate but its object
-boundaries worse, and in 3D those boundaries become flying pixels. We proposed an instance-aware edge-step loss
-that uses detector masks and raw sensor depth to supervise the depth step across object outlines. In a controlled,
-three-seed study it leaves NYU depth accuracy unchanged while raising boundary F1 from $0.111$ to $0.123$ and
-cutting flying pixels from $0.603$ to $0.554$, and the flying-pixel reduction holds on two unseen datasets. YOLO
-masks work as well as ground-truth masks, a per-object loss and a decoder-side mask input do not help, and
-evaluating last-epoch weights rather than best-validation checkpoints was needed to see the effect above seed
-noise. Weight-space blending with the zero-shot model combines with the loss and gives the best cross-dataset
-accuracy. On top of the model we built labelled single-image 3D scenes and a people-in-3D tracker that places
-people within $0.13$--$0.27$\,m on TUM RGB-D, and showed with hand-labelled identities that dedicated person
-re-identification is needed to keep two people apart. The main open problems are boundary placement in new
-domains, where zero-shot remains best, and the room-size bias learned from NYU; training on more varied data, and
-applying the loss to larger models, are natural next steps.
+Fine-tuning a large pretrained depth model on a small indoor dataset makes its depth more accurate but its object
+edges worse, and in 3D those bad edges become flying pixels. We proposed an instance-aware edge loss that uses
+detector masks and raw sensor depth to supervise the depth jump across object outlines. Over three seeds it keeps
+NYU depth accuracy the same while raising boundary F1 from $0.111$ to $0.123$ and cutting flying pixels from
+$0.603$ to $0.554$, and the drop in flying pixels holds on two datasets never seen in training.
+
+Several smaller findings support this. YOLO masks work as well as hand-made masks. A per-object loss and feeding
+masks to the decoder do not help. The learning-rate and batch-size study shows that the official learning rate with
+batch $4$--$8$ is best, and that no setting of these two hyperparameters gives the edge quality of the edge loss.
+Using last-epoch weights instead of best-validation checkpoints was needed to see the effect above the seed noise.
+Mixing weights with the zero-shot model works together with the loss and gives the best accuracy on new datasets.
+
+On top of the model we built labelled single-image 3D scenes and a people-in-3D tracker that places people within
+$0.13$--$0.27$\,m on TUM RGB-D, and we showed with hand-labelled identities that a dedicated person
+re-identification network is needed to keep two people apart. The main open problems are edge placement on new
+datasets, where zero-shot is still best, and the room-size bias learned from NYU. Training on more varied data and
+applying the loss to larger models are the natural next steps.
 
 \paragraph{Contributions of each member.}
-Christian Gomez, Shrihan Dash and Sugarragchaa Tsevlee contributed equally to the method design, the
-experiments, this report and the presentation.
+Christian Gomez ran the testing: training the models, the ablations and hyperparameter sweeps, and the
+evaluations on all datasets. Shrihan Dash collected all of the datasets (NYU Depth~V2, iBims-1, DIODE and TUM RGB-D)
+and set up the initial data pipeline. Sugarragchaa Tsevlee set up this report and the presentation slides.

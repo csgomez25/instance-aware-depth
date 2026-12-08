@@ -1,16 +1,15 @@
 \begin{abstract}
-A single photo of a room can be turned into a 3D scene by predicting a depth map and back-projecting every pixel.
-Where one object occludes another, however, monocular depth networks blend the two surfaces, and the blended
-pixels become ``flying'' points that hang in the air between foreground and background. We fine-tune
-Depth Anything~V2 (Small, metric) on NYU Depth~V2 with an \emph{instance-aware edge loss}: across the outlines of
-YOLO11 instance masks, the predicted log-depth step must match the step measured by the Kinect, using only pixels
-where raw sensor depth exists on both sides. Masks are needed only during training. In a controlled study with
-three seeds, the loss leaves depth accuracy unchanged (NYU test AbsRel $0.092$ for both) while raising boundary F1
-from $0.111$ to $0.123$ and cutting flying pixels from $0.603$ to $0.554$; the flying-pixel reduction carries over
-to two unseen datasets, iBims-1 and DIODE. Blending the fine-tuned and zero-shot weights (WiSE-FT) adds to the
-loss at every mix and gives the best iBims-1 accuracy. We use the model to build labelled 3D scenes in which
-every detected object is its own point cloud, and to place tracked people in 3D on TUM RGB-D video, where
-fine-tuning cuts the per-person distance error from $0.63$\,m to $0.13$--$0.27$\,m. A hand-labelled identity
-evaluation shows that dedicated person re-identification (OSNet) is needed to keep people's identities apart. Code,
-results and models: \url{https://github.com/csgomez25/instance-aware-depth}.
+We turn a single photo of a room into a 3D point cloud by predicting a depth map and placing every pixel in 3D.
+The weak spot is object edges. Where one object is in front of another, depth networks predict a value in between
+the two surfaces, and those pixels become ``flying'' points that float in the air. Our novelty is an
+\emph{instance-aware edge loss} used while fine-tuning Depth Anything~V2 (Small, metric) on NYU Depth~V2. Along the
+outline of every object mask found by YOLO11, the predicted depth jump must match the jump measured by the Kinect
+sensor. The masks are only needed for training, so the final model runs at the same speed as the baseline. Over
+three training seeds, the loss keeps depth accuracy the same (NYU AbsRel $0.092$ for both) while raising boundary
+F1 from $0.111$ to $0.123$ and cutting flying pixels from $0.603$ to $0.554$. The drop in flying pixels also holds
+on two datasets never used in training, iBims-1 and DIODE. Mixing the weights of the fine-tuned and original
+models (WiSE-FT) works together with the loss and gives the best iBims-1 accuracy. We also study the learning
+rate and batch size. Finally, we use the model to build 3D scenes where each object is its own point cloud, and to
+track people in 3D on TUM RGB-D video, where fine-tuning cuts the error in each person's distance from $0.63$\,m to
+$0.13$--$0.27$\,m.
 \end{abstract}

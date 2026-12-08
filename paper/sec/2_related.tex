@@ -1,46 +1,45 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Monocular depth estimation.}
-Eigen \etal~\cite{eigen2014depth} trained the first deep network for single-image depth and introduced the
-scale-invariant log loss (SiLog) that most later work still uses. MiDaS~\cite{ranftl2020midas} showed that mixing
-many datasets with a scale- and shift-invariant loss gives strong zero-shot relative depth, and
-DPT~\cite{ranftl2021dpt} replaced convolutional encoders with a vision transformer and a convolutional
-``reassemble and fuse'' decoder. Metric depth, which needs the absolute scale, was then addressed by
-ZoeDepth~\cite{bhat2023zoedepth}, Metric3D~\cite{yin2023metric3d} and others. Depth
-Anything~\cite{yang2024depth} scaled training to tens of millions of pseudo-labelled images, and Depth
-Anything~V2~\cite{yang2024depthv2} trained its teacher only on synthetic data with exact depth, giving much sharper
-predictions; it uses a DINOv2~\cite{oquab2024dinov2} encoder and a DPT decoder and releases metric models
-fine-tuned on Hypersim~\cite{roberts2021hypersim} for indoor scenes. We build on its smallest metric model.
+\paragraph{Depth from a single image.}
+Eigen \etal~\cite{eigen2014depth} trained the first deep network to predict depth from one image and introduced
+the scale-invariant log loss (SiLog) that most later work still uses. MiDaS~\cite{ranftl2020midas} trained on a mix
+of many datasets with a loss that ignores scale and shift, which made the model work well on new scenes. DPT
+\cite{ranftl2021dpt} replaced the convolutional encoder with a vision transformer and added a convolutional decoder
+that merges features from several layers. Later models such as ZoeDepth~\cite{bhat2023zoedepth} and
+Metric3D~\cite{yin2023metric3d} predict metric depth. Depth
+Anything~\cite{yang2024depth} trained on tens of millions of pseudo-labelled images. Depth
+Anything~V2~\cite{yang2024depthv2} trained its teacher model only on synthetic images, where depth is exact, which
+gives much sharper results. It uses a DINOv2~\cite{oquab2024dinov2} encoder and a DPT decoder, and its authors
+release metric models fine-tuned on the synthetic indoor dataset Hypersim~\cite{roberts2021hypersim}. We build on
+its smallest metric model.
 
-\paragraph{Sharp depth boundaries.}
-Blurred occlusion boundaries are a known weakness of regression-based depth networks.
-SharpNet~\cite{ramamonjisoa2019sharpnet} predicts occluding contours jointly with depth and adds consensus losses
-between them; Ramamonjisoa \etal~\cite{ramamonjisoa2020predicting} learn a displacement field that moves blurred
-boundary pixels onto the correct side as a post-processing step. Depth Pro~\cite{bochkovskii2025depthpro} trains
-with gradient and Laplacian losses on synthetic data and introduces a scale-invariant boundary F1 metric computed
-from depth ratios of neighbouring pixels, which we adopt. Our approach differs in where the boundary signal comes
-from: rather than contours predicted from depth or learned from synthetic data, we take instance outlines from an
-off-the-shelf segmenter and supervise the depth step across them only where the real sensor measured both sides.
-This needs no extra network at test time and no synthetic data.
+\paragraph{Sharp depth edges.}
+Blurry object edges are a known weakness of depth networks. SharpNet~\cite{ramamonjisoa2019sharpnet} predicts object
+contours together with depth and adds losses that make the two agree. Ramamonjisoa
+\etal~\cite{ramamonjisoa2020predicting} learn to move blurry edge pixels to the correct side as a post-processing
+step. Depth Pro~\cite{bochkovskii2025depthpro} trains with gradient losses on synthetic data and proposes a boundary
+F1 score based on depth ratios of neighbouring pixels, which we use. Our method gets its edge signal from a
+different place: object outlines from an off-the-shelf segmenter, checked against the real sensor depth. It adds no
+network at test time and needs no synthetic data.
 
 \paragraph{Instance segmentation.}
-Mask R-CNN~\cite{he2017maskrcnn} established instance segmentation as detection plus a per-box mask. One-stage
-real-time detectors of the YOLO family now produce instance masks at video rate; we use
-YOLO11~\cite{jocher2024yolo11} both to supply training masks on NYU and to split predicted 3D scenes into
-objects.
+Mask R-CNN~\cite{he2017maskrcnn} does instance segmentation as detection plus a per-box mask. One-stage YOLO
+detectors now produce instance masks in real time. We use YOLO11~\cite{jocher2024yolo11} to make training masks for NYU and to split
+our 3D scenes into objects.
 
-\paragraph{Robust fine-tuning.}
-Fine-tuning a foundation model on a small target dataset improves in-domain accuracy but can lose the
-robustness of the pretrained model. WiSE-FT~\cite{wortsman2022wiseft} linearly interpolates the zero-shot and
-fine-tuned weights and shows, for image classifiers, that intermediate mixes can beat both endpoints out of
-distribution. We apply it to depth estimation and study how it interacts with our loss.
+\paragraph{Fine-tuning without losing robustness.}
+Fine-tuning a large pretrained model on a small dataset improves accuracy on that dataset, but the model can get
+worse on other data. WiSE-FT~\cite{wortsman2022wiseft} fixes this by averaging the weights of the original and the
+fine-tuned model. For image classifiers, a mix of the two can beat both on new data. We apply it to depth and test
+how it combines with our loss.
 
-\paragraph{Multi-object tracking and person re-identification.}
-Tracking-by-detection methods link per-frame detections into tracks. SORT-style trackers use a Kalman filter and
-box overlap; DeepSORT~\cite{wojke2017deepsort} adds appearance embeddings; ByteTrack~\cite{zhang2022bytetrack}
-also associates low-confidence boxes; BoT-SORT~\cite{aharon2022botsort} adds camera-motion compensation and
-re-identification (ReID) features; StrongSORT~\cite{du2023strongsort} revisits DeepSORT with stronger components.
-Person ReID networks such as OSNet~\cite{zhou2019osnet}, trained on datasets like MSMT17~\cite{wei2018msmt17},
-embed person crops so that the same person is close across views. We evaluate these trackers by identity
-F1~\cite{ristani2016idf1} on hand-labelled TUM sequences.
+\paragraph{Tracking people.}
+Tracking-by-detection methods link per-frame detections into tracks. SORT-style trackers
+predict motion with a Kalman filter and match boxes by overlap. DeepSORT~\cite{wojke2017deepsort} also compares
+appearance features. ByteTrack~\cite{zhang2022bytetrack} also uses low-confidence boxes.
+BoT-SORT~\cite{aharon2022botsort} adds camera-motion correction and person re-identification (ReID) features, and
+StrongSORT~\cite{du2023strongsort} improves DeepSORT's parts. ReID networks such as OSNet~\cite{zhou2019osnet},
+trained on datasets like MSMT17~\cite{wei2018msmt17}, embed person crops so that the same person stays close across
+views. We score trackers with identity F1~\cite{ristani2016idf1} on TUM video
+that we labelled by hand.
